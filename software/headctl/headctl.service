@@ -1,0 +1,39 @@
+# Sample systemd unit for headctl on HUB. NOT installed by anything; copy it
+# by hand when the hardware exists:
+#   sudo cp headctl.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now headctl
+# Never tried on a real board.
+#
+# It runs as a dedicated user "headctl" (create it first:
+#   sudo useradd --system --no-create-home --user-group headctl
+# ). That user needs the groups that may use GPIO, the sensor buses and the
+# serial port. Add yourself to group "headctl" to use "headctl status" and
+# the other requests without sudo.
+
+[Unit]
+Description=headctl: meteor camera head control (watchdog, sensors, heaters, fan, camera power)
+After=local-fs.target
+# headctl needs no network.
+
+[Service]
+Type=simple
+User=headctl
+Group=headctl
+SupplementaryGroups=gpio i2c dialout
+ExecStart=/usr/local/bin/headctl run --config /etc/headctl.toml
+# /run/headctl holds the request socket and the lock file;
+# /var/lib/headctl holds the records (files.records_dir).
+RuntimeDirectory=headctl
+RuntimeDirectoryMode=0750
+StateDirectory=headctl
+# If it ever stops unexpectedly, start it again within 2 s, well inside the
+# watchdog's 10 s, so the heaters are not cut needlessly.
+Restart=always
+RestartSec=2
+# "systemctl stop" sends SIGTERM: heaters off, cameras and lights left on.
+KillSignal=SIGTERM
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

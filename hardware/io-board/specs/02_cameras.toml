@@ -1,0 +1,1034 @@
+[sheet]
+name = "02_cameras"
+title = "Camera power switches C1-C5, start-up sequencer, enable logic"
+source = "docs/interfaces.md 9.1, 9.3; hardware/head-electronics.md 9.2; enclosure-and-wiring 6 (runs 10-14), 8.1"
+revision = "A-draft"
+date = "2026-11-26"
+company = "Meteor camera array - head I/O board (schematic only, nothing built)"
+comments = ["CAM_PWR_Cn is the HUB's control line (high = on). CAM_V12_Cn is the switched 12 V on plug J210 pin 2n-1 (one 10-way plug since layout start).", "Each camera: ON = (CAM_PWR_Cn OR HUB_OFF) AND start-up delay done. Delays 0 / 3 / 5 / 7 / 9 s (about +-20 %)."]
+
+[nets]
+power = ["GND", "V12", "V3P3_T"]
+global = ["CAM_PWR_C1", "CAM_PWR_C2", "CAM_PWR_C3", "CAM_PWR_C4", "CAM_PWR_C5", "HUB_OFF", "TL_EN", "TL_ON", "FAN_EN", "WD_FAIL", "FAN_ON", "POR", "POR_N"]
+
+[[group]]
+id = "logic"
+title = "Enable logic: HUB request OR HUB off (rests ON), then AND start-up delay"
+note = """
+Resting state per interfaces.md 9.1: a camera is ON when the HUB is off, restarting, or has not set its pin.
+The 4.7 k pull-ups on 05_connectors go to the HUB's own 3.3 V, so they beat the HUB pin's ~50 k pull-down
+whenever the HUB is powered, without pushing current into a HUB that is switched off. When the HUB's 3.3 V is
+absent, HUB_OFF (03 sheet) is high and forces every camera ON regardless of the line.
+U202 also makes TL_ON = TL_EN OR HUB_OFF (timing lights flash when the HUB is off) and
+FAN_ON = FAN_EN OR WD_FAIL (fan runs when the watchdog is not fed). Spare gate inputs tied to GND.
+Stock 74LS32 symbol used for the 74LVC32A: same 14-pin quad 2-input OR pin-out (checked against TI SCAS286U).
+"""
+
+[[group]]
+id = "seq"
+title = "Start-up sequencer: cameras start 0, 3, 5, 7 and 9 s after power-up"
+note = """
+Added at the coordinator's request so the five cameras do not all draw their start-up current at the same
+instant before the HUB has booted (interfaces.md 9.3 wants them staggered; with a resting-ON line only the board
+can do it). U204 is an RC oscillator and counter: f = 1/(2.2 x 47k x 4.7 nF) = about 2.06 kHz (TI formula),
+so its Q12 output has a 1.99 s period and its first rising edge about 1.0 s after reset. U205 is a shift register
+clocked by Q12 with its serial input tied high, so a '1' marches down it one stage per edge and each stage then
+stays high for as long as the board has power: Q1 at about 3 s (C2), Q2 at 5 s (C3), Q3 at 7 s (C4), Q4 at 9 s
+(C5). Q0 (1 s) is skipped so that C1 and C2 are also 3 s apart.
+Both are held reset by POR for about 0.1 s after V3P3_T comes up. Tolerance: the RC oscillator of a 74HC4060 at
+3.3 V is the only timing element; 1 % resistor, 5 % C0G capacitor, and the chip's own threshold spread give an
+estimated +-20 % (not measured). All delays scale together, so neighbours stay 2 s +-0.4 s apart.
+After start-up the stages stay high, so the HUB switches cameras off and on freely (9.1).
+"""
+
+[[group]]
+id = "sw"
+title = "Five high-side 12 V switches with self-resetting fuses (runs 10-14)"
+note = """
+Per channel n: F2n0 self-resetting fuse (Bourns MF-MSMF110/24X: 1.1 A hold at 23 C, 0.73 A at 70 C, trips at 2.2 A), Q2n0 P-channel switch,
+Q2n1 BSS138 level shifter. R2n3 (100 k gate-source) and R2n2 (47 k) set the on gate drive to
+-12 x 100/147 = -8.2 V (-16.6 V at the 24.4 V TVS clamp; part max -20 V). C2n0 (47 nF gate-drain) makes the output
+rise as a ramp: about (12 - 2.5)/47k = 0.18 mA into 47 nF = 3.8 V/ms, so 0 to 12 V in about 3 ms, and a camera
+with 100 uF of input capacitance draws about 0.4 A while it charges. Turn-off takes about 20 ms. Q2n0 loss in use:
+0.42 A^2 x 0.1 ohm = 18 mW.
+"""
+
+[[part]]
+ref = "U201"
+group = "logic"
+lib_id = "74xx:74LS32"
+value = "74LVC32A"
+footprint = "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+mpn = "SN74LVC32ADR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc32a.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "1.65-3.6 V, inputs 5.5 V tolerant, tpd 3.8 ns", Verified = "YES", Why = "Quad OR in SOIC-14 (hand-solderable); one chip covers four cameras" }
+pins = """
+1 ~ CAM_PWR_C1
+2 ~ HUB_OFF
+3 ~ CAM_REQ_C1
+4 ~ CAM_PWR_C2
+5 ~ HUB_OFF
+6 ~ CAM_REQ_C2
+9 ~ CAM_PWR_C3
+10 ~ HUB_OFF
+8 ~ CAM_REQ_C3
+12 ~ CAM_PWR_C4
+13 ~ HUB_OFF
+11 ~ CAM_REQ_C4
+7 GND GND
+14 VCC V3P3_T
+"""
+
+[[part]]
+ref = "U202"
+group = "logic"
+lib_id = "74xx:74LS32"
+value = "74LVC32A"
+footprint = "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+mpn = "SN74LVC32ADR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc32a.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "as U201", Verified = "YES", Why = "C5, timing-light and fan OR gates" }
+pins = """
+1 ~ CAM_PWR_C5
+2 ~ HUB_OFF
+3 ~ CAM_REQ_C5
+4 ~ TL_EN
+5 ~ HUB_OFF
+6 ~ TL_ON
+9 ~ FAN_EN
+10 ~ WD_FAIL
+8 ~ FAN_ON
+12 ~ GND
+13 ~ GND
+11 ~ NC
+7 GND GND
+14 VCC V3P3_T
+"""
+
+[[part]]
+ref = "U203"
+group = "logic"
+lib_id = "74xx:74LS08"
+value = "74LVC08A"
+footprint = "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+mpn = "SN74LVC08ADR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc08a.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "1.65-3.6 V, tpd 4.1 ns", Verified = "YES", Why = "Holds C2-C5 off until their start-up slot. C1 has no delay, so CAM_REQ_C1 drives its switch directly. Stock 74LS08 symbol, same pin-out" }
+pins = """
+1 ~ CAM_REQ_C2
+2 ~ SEQ_C2
+3 ~ CAM_ON_C2
+4 ~ CAM_REQ_C3
+5 ~ SEQ_C3
+6 ~ CAM_ON_C3
+9 ~ CAM_REQ_C4
+10 ~ SEQ_C4
+8 ~ CAM_ON_C4
+12 ~ CAM_REQ_C5
+13 ~ SEQ_C5
+11 ~ CAM_ON_C5
+7 GND GND
+14 VCC V3P3_T
+"""
+
+[[part]]
+ref = "C201"
+group = "logic"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+new_row = true
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C202"
+group = "logic"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C203"
+group = "logic"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "U204"
+group = "seq"
+lib_id = "74xx:74HC4060"
+value = "74HC4060"
+footprint = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
+mpn = "CD74HC4060M96"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/cd74hc4060.pdf"
+fields = { TempRange = "-55 to +125 C", KeyRating = "2-6 V supply, RC oscillator f = 1/(2.2 Rx Cx)", Verified = "YES", Why = "Deterministic counted delays from one small C0G capacitor; no large timing capacitors. TI pins: 9 = phi-O, 10 = phi-O-bar, 11 = phi-I, 12 = MR; the stock symbol names them oddly but the numbers match" }
+pins = """
+1 Q12 SEQ_CLK
+2 Q13 NC
+3 Q14 NC
+4 Q6 NC
+5 Q5 NC
+6 Q7 NC
+7 Q4 NC
+8 VSS GND
+9 ~{Φ0} SEQ_CX
+10 Φ0 SEQ_RX
+11 ~{Φ1} SEQ_RS
+12 CLR POR
+13 Q9 NC
+14 Q8 NC
+15 Q10 NC
+16 VDD V3P3_T
+"""
+
+[[part]]
+ref = "R291"
+group = "seq"
+lib_id = "Device:R"
+value = "47K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080547K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Oscillator timing resistor Rx (1 %)" }
+between = ["SEQ_RX", "SEQ_RC"]
+
+[[part]]
+ref = "C291"
+group = "seq"
+lib_id = "Device:C"
+value = "4.7nF C0G"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21C472JBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21C472JBCNNN.do"
+fields = { TempRange = "-55 to +125 C (C0G, maker page)", KeyRating = "4.7 nF 50 V C0G 5 % 0805, in production (maker page)", Verified = "YES", Why = "Oscillator timing capacitor Cx; C0G so it does not drift with temperature" }
+between = ["SEQ_CX", "SEQ_RC"]
+
+[[part]]
+ref = "R292"
+group = "seq"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Oscillator series resistor Rs (about 2 x Rx)" }
+between = ["SEQ_RC", "SEQ_RS"]
+
+[[part]]
+ref = "U205"
+group = "seq"
+lib_id = "74xx:74HC164"
+value = "74HC164"
+footprint = "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+mpn = "SN74HC164DR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74hc164.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "2-6 V supply", Verified = "YES", Why = "Turns one slow clock into four 'started' flags that stay set; TI pins 1-2 A/B, 8 CLK, 9 CLR-bar" }
+pins = """
+1 DSA V3P3_T
+2 DSB V3P3_T
+3 Q0 NC
+4 Q1 SEQ_C2
+5 Q2 SEQ_C3
+6 Q3 SEQ_C4
+7 GND GND
+8 CP SEQ_CLK
+9 ~{MR} POR_N
+10 Q4 SEQ_C5
+11 Q5 NC
+12 Q6 NC
+13 Q7 NC
+14 VCC V3P3_T
+"""
+
+[[part]]
+ref = "C204"
+group = "seq"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+new_row = true
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C205"
+group = "seq"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "TP201"
+group = "seq"
+lib_id = "Connector:TestPoint"
+value = "SEQ_C2"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+new_row = true
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 SEQ_C2
+"""
+
+[[part]]
+ref = "TP202"
+group = "seq"
+lib_id = "Connector:TestPoint"
+value = "SEQ_C3"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 SEQ_C3
+"""
+
+[[part]]
+ref = "TP203"
+group = "seq"
+lib_id = "Connector:TestPoint"
+value = "SEQ_C4"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 SEQ_C4
+"""
+
+[[part]]
+ref = "TP204"
+group = "seq"
+lib_id = "Connector:TestPoint"
+value = "SEQ_C5"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 SEQ_C5
+"""
+
+[[part]]
+ref = "F210"
+group = "sw"
+lib_id = "Device:Polyfuse"
+value = "1.1A hold"
+footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+mpn = "MF-MSMF110/24X-2"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/mf-msmf.pdf"
+new_row = true
+fields = { TempRange = "-40 to +85 C", KeyRating = "1.10 A hold / 2.20 A trip at 23 C, 0.73 A hold at 70 C, 24 V, 20 A, trips in 0.5 s max at 8 A (Bourns MF-MSMF rev BE)", Verified = "YES", Why = "Self-resetting per-camera fuse; holds 0.73 A at +70 C (1.7 x the 0.42 A camera) and still has the lowest trip current of the parts that do. Replaced 1812L075/24DR (only 0.45 A hold at 70 C). Bourns does not recommend hand soldering: fit with hot air or a hotplate" }
+between = ["V12", "V12_PTC_C1"]
+
+[[part]]
+ref = "Q210"
+group = "sw"
+lib_id = "Transistor_FET:Si2319CDS"
+value = "Si2319CDS"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "SI2319CDS-T1-GE3"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/66709/si2319cd.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "-40 V, VGS +/-20 V, -4.4 A (Tc 25 C) / -3.1 A (Ta 25 C, 1 in2 FR4), 77 mOhm max at -10 V, Ciss 595 pF; pin 1 G, 2 S, 3 D (doc 66709 rev A)", Verified = "YES", Why = "40 V rating rides through the TVS clamp, unlike 18-20 V integrated load switches; hand-solderable" }
+pins = """
+1 G CAM_G_C1
+2 S V12_PTC_C1
+3 D CAM_V12_C1
+"""
+
+[[part]]
+ref = "R212"
+group = "sw"
+lib_id = "Device:R"
+value = "47K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080547K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_DRV_C1", "CAM_G_C1"]
+
+[[part]]
+ref = "R213"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_G_C1", "V12_PTC_C1"]
+
+[[part]]
+ref = "C210"
+group = "sw"
+lib_id = "Device:C"
+value = "47nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B473KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B473KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "47 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Gate-drain capacitor: sets the ~3 ms soft turn-on" }
+between = ["CAM_G_C1", "CAM_V12_C1"]
+
+[[part]]
+ref = "Q211"
+group = "sw"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BSS138"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "50 V, Vgs(th) 0.8-1.5 V, 6 ohm at 4.5 V", Verified = "YES", Why = "Level shifter: 3.3 V logic pulls the 12 V gate network" }
+pins = """
+1 G CAM_LG_C1
+2 S GND
+3 D CAM_DRV_C1
+"""
+
+[[part]]
+ref = "R210"
+group = "sw"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_REQ_C1", "CAM_LG_C1"]
+
+[[part]]
+ref = "R211"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_LG_C1", "GND"]
+
+[[part]]
+ref = "J210"
+group = "sw"
+lib_id = "Connector_Generic:Conn_02x05_Odd_Even"
+value = "Cameras C1-C5"
+footprint = "Connector_Molex:Molex_Micro-Fit_3.0_43045-1000_2x05_P3.00mm_Horizontal"
+mpn = "43045-1000"
+manufacturer = "Molex"
+datasheet = "https://www.molex.com/en-us/products/part-detail/430451000"
+fields = { TempRange = "not read (series -40 to +105 C per search snippets)", KeyRating = "right-angle 3.00 mm latching dual row; 8.5 A per contact with 43030 crimps for 20-24 AWG (43030 sheet read)", Verified = "UNVERIFIED", Why = "One 10-way latching plug for runs 10-14 (a 2-wire tail to each camera). Layout start 2026-11-26: five separate 2-pin plugs (53 mm of edge) do not fit the alley edges of a 95 x 85 mm board; this one is 20 mm. Pins 2k-1 = CAM_V12_Ck, 2k = its ground", Note = "Molex pages and drawings timed out on 2026-11-26; the 43045 series is right-angle 3.00 mm dual-row; confirm the exact suffix (pegs or metal clips) at ordering" }
+pins = """
+1 Pin_1 CAM_V12_C1
+2 Pin_2 GND
+3 Pin_3 CAM_V12_C2
+4 Pin_4 GND
+5 Pin_5 CAM_V12_C3
+6 Pin_6 GND
+7 Pin_7 CAM_V12_C4
+8 Pin_8 GND
+9 Pin_9 CAM_V12_C5
+10 Pin_10 GND
+"""
+
+[[part]]
+ref = "TP210"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_PWR_C1"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_PWR_C1
+"""
+
+[[part]]
+ref = "TP211"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_V12_C1"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_V12_C1
+"""
+
+[[part]]
+ref = "F220"
+group = "sw"
+lib_id = "Device:Polyfuse"
+value = "1.1A hold"
+footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+mpn = "MF-MSMF110/24X-2"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/mf-msmf.pdf"
+new_row = true
+fields = { TempRange = "-40 to +85 C", KeyRating = "1.10 A hold / 2.20 A trip at 23 C, 0.73 A hold at 70 C, 24 V, 20 A, trips in 0.5 s max at 8 A (Bourns MF-MSMF rev BE)", Verified = "YES", Why = "Self-resetting per-camera fuse; holds 0.73 A at +70 C (1.7 x the 0.42 A camera) and still has the lowest trip current of the parts that do. Replaced 1812L075/24DR (only 0.45 A hold at 70 C). Bourns does not recommend hand soldering: fit with hot air or a hotplate" }
+between = ["V12", "V12_PTC_C2"]
+
+[[part]]
+ref = "Q220"
+group = "sw"
+lib_id = "Transistor_FET:Si2319CDS"
+value = "Si2319CDS"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "SI2319CDS-T1-GE3"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/66709/si2319cd.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "-40 V, VGS +/-20 V, -4.4 A (Tc 25 C) / -3.1 A (Ta 25 C, 1 in2 FR4), 77 mOhm max at -10 V, Ciss 595 pF; pin 1 G, 2 S, 3 D (doc 66709 rev A)", Verified = "YES", Why = "40 V rating rides through the TVS clamp, unlike 18-20 V integrated load switches; hand-solderable" }
+pins = """
+1 G CAM_G_C2
+2 S V12_PTC_C2
+3 D CAM_V12_C2
+"""
+
+[[part]]
+ref = "R222"
+group = "sw"
+lib_id = "Device:R"
+value = "47K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080547K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_DRV_C2", "CAM_G_C2"]
+
+[[part]]
+ref = "R223"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_G_C2", "V12_PTC_C2"]
+
+[[part]]
+ref = "C220"
+group = "sw"
+lib_id = "Device:C"
+value = "47nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B473KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B473KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "47 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Gate-drain capacitor: sets the ~3 ms soft turn-on" }
+between = ["CAM_G_C2", "CAM_V12_C2"]
+
+[[part]]
+ref = "Q221"
+group = "sw"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BSS138"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "50 V, Vgs(th) 0.8-1.5 V, 6 ohm at 4.5 V", Verified = "YES", Why = "Level shifter: 3.3 V logic pulls the 12 V gate network" }
+pins = """
+1 G CAM_LG_C2
+2 S GND
+3 D CAM_DRV_C2
+"""
+
+[[part]]
+ref = "R220"
+group = "sw"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_ON_C2", "CAM_LG_C2"]
+
+[[part]]
+ref = "R221"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_LG_C2", "GND"]
+
+[[part]]
+ref = "TP220"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_PWR_C2"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_PWR_C2
+"""
+
+[[part]]
+ref = "TP221"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_V12_C2"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_V12_C2
+"""
+
+[[part]]
+ref = "F230"
+group = "sw"
+lib_id = "Device:Polyfuse"
+value = "1.1A hold"
+footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+mpn = "MF-MSMF110/24X-2"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/mf-msmf.pdf"
+new_row = true
+fields = { TempRange = "-40 to +85 C", KeyRating = "1.10 A hold / 2.20 A trip at 23 C, 0.73 A hold at 70 C, 24 V, 20 A, trips in 0.5 s max at 8 A (Bourns MF-MSMF rev BE)", Verified = "YES", Why = "Self-resetting per-camera fuse; holds 0.73 A at +70 C (1.7 x the 0.42 A camera) and still has the lowest trip current of the parts that do. Replaced 1812L075/24DR (only 0.45 A hold at 70 C). Bourns does not recommend hand soldering: fit with hot air or a hotplate" }
+between = ["V12", "V12_PTC_C3"]
+
+[[part]]
+ref = "Q230"
+group = "sw"
+lib_id = "Transistor_FET:Si2319CDS"
+value = "Si2319CDS"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "SI2319CDS-T1-GE3"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/66709/si2319cd.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "-40 V, VGS +/-20 V, -4.4 A (Tc 25 C) / -3.1 A (Ta 25 C, 1 in2 FR4), 77 mOhm max at -10 V, Ciss 595 pF; pin 1 G, 2 S, 3 D (doc 66709 rev A)", Verified = "YES", Why = "40 V rating rides through the TVS clamp, unlike 18-20 V integrated load switches; hand-solderable" }
+pins = """
+1 G CAM_G_C3
+2 S V12_PTC_C3
+3 D CAM_V12_C3
+"""
+
+[[part]]
+ref = "R232"
+group = "sw"
+lib_id = "Device:R"
+value = "47K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080547K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_DRV_C3", "CAM_G_C3"]
+
+[[part]]
+ref = "R233"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_G_C3", "V12_PTC_C3"]
+
+[[part]]
+ref = "C230"
+group = "sw"
+lib_id = "Device:C"
+value = "47nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B473KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B473KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "47 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Gate-drain capacitor: sets the ~3 ms soft turn-on" }
+between = ["CAM_G_C3", "CAM_V12_C3"]
+
+[[part]]
+ref = "Q231"
+group = "sw"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BSS138"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "50 V, Vgs(th) 0.8-1.5 V, 6 ohm at 4.5 V", Verified = "YES", Why = "Level shifter: 3.3 V logic pulls the 12 V gate network" }
+pins = """
+1 G CAM_LG_C3
+2 S GND
+3 D CAM_DRV_C3
+"""
+
+[[part]]
+ref = "R230"
+group = "sw"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_ON_C3", "CAM_LG_C3"]
+
+[[part]]
+ref = "R231"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_LG_C3", "GND"]
+
+[[part]]
+ref = "TP230"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_PWR_C3"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_PWR_C3
+"""
+
+[[part]]
+ref = "TP231"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_V12_C3"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_V12_C3
+"""
+
+[[part]]
+ref = "F240"
+group = "sw"
+lib_id = "Device:Polyfuse"
+value = "1.1A hold"
+footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+mpn = "MF-MSMF110/24X-2"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/mf-msmf.pdf"
+new_row = true
+fields = { TempRange = "-40 to +85 C", KeyRating = "1.10 A hold / 2.20 A trip at 23 C, 0.73 A hold at 70 C, 24 V, 20 A, trips in 0.5 s max at 8 A (Bourns MF-MSMF rev BE)", Verified = "YES", Why = "Self-resetting per-camera fuse; holds 0.73 A at +70 C (1.7 x the 0.42 A camera) and still has the lowest trip current of the parts that do. Replaced 1812L075/24DR (only 0.45 A hold at 70 C). Bourns does not recommend hand soldering: fit with hot air or a hotplate" }
+between = ["V12", "V12_PTC_C4"]
+
+[[part]]
+ref = "Q240"
+group = "sw"
+lib_id = "Transistor_FET:Si2319CDS"
+value = "Si2319CDS"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "SI2319CDS-T1-GE3"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/66709/si2319cd.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "-40 V, VGS +/-20 V, -4.4 A (Tc 25 C) / -3.1 A (Ta 25 C, 1 in2 FR4), 77 mOhm max at -10 V, Ciss 595 pF; pin 1 G, 2 S, 3 D (doc 66709 rev A)", Verified = "YES", Why = "40 V rating rides through the TVS clamp, unlike 18-20 V integrated load switches; hand-solderable" }
+pins = """
+1 G CAM_G_C4
+2 S V12_PTC_C4
+3 D CAM_V12_C4
+"""
+
+[[part]]
+ref = "R242"
+group = "sw"
+lib_id = "Device:R"
+value = "47K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080547K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_DRV_C4", "CAM_G_C4"]
+
+[[part]]
+ref = "R243"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_G_C4", "V12_PTC_C4"]
+
+[[part]]
+ref = "C240"
+group = "sw"
+lib_id = "Device:C"
+value = "47nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B473KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B473KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "47 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Gate-drain capacitor: sets the ~3 ms soft turn-on" }
+between = ["CAM_G_C4", "CAM_V12_C4"]
+
+[[part]]
+ref = "Q241"
+group = "sw"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BSS138"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "50 V, Vgs(th) 0.8-1.5 V, 6 ohm at 4.5 V", Verified = "YES", Why = "Level shifter: 3.3 V logic pulls the 12 V gate network" }
+pins = """
+1 G CAM_LG_C4
+2 S GND
+3 D CAM_DRV_C4
+"""
+
+[[part]]
+ref = "R240"
+group = "sw"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_ON_C4", "CAM_LG_C4"]
+
+[[part]]
+ref = "R241"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_LG_C4", "GND"]
+
+[[part]]
+ref = "TP240"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_PWR_C4"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_PWR_C4
+"""
+
+[[part]]
+ref = "TP241"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_V12_C4"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_V12_C4
+"""
+
+[[part]]
+ref = "F250"
+group = "sw"
+lib_id = "Device:Polyfuse"
+value = "1.1A hold"
+footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+mpn = "MF-MSMF110/24X-2"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/mf-msmf.pdf"
+new_row = true
+fields = { TempRange = "-40 to +85 C", KeyRating = "1.10 A hold / 2.20 A trip at 23 C, 0.73 A hold at 70 C, 24 V, 20 A, trips in 0.5 s max at 8 A (Bourns MF-MSMF rev BE)", Verified = "YES", Why = "Self-resetting per-camera fuse; holds 0.73 A at +70 C (1.7 x the 0.42 A camera) and still has the lowest trip current of the parts that do. Replaced 1812L075/24DR (only 0.45 A hold at 70 C). Bourns does not recommend hand soldering: fit with hot air or a hotplate" }
+between = ["V12", "V12_PTC_C5"]
+
+[[part]]
+ref = "Q250"
+group = "sw"
+lib_id = "Transistor_FET:Si2319CDS"
+value = "Si2319CDS"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "SI2319CDS-T1-GE3"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/66709/si2319cd.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "-40 V, VGS +/-20 V, -4.4 A (Tc 25 C) / -3.1 A (Ta 25 C, 1 in2 FR4), 77 mOhm max at -10 V, Ciss 595 pF; pin 1 G, 2 S, 3 D (doc 66709 rev A)", Verified = "YES", Why = "40 V rating rides through the TVS clamp, unlike 18-20 V integrated load switches; hand-solderable" }
+pins = """
+1 G CAM_G_C5
+2 S V12_PTC_C5
+3 D CAM_V12_C5
+"""
+
+[[part]]
+ref = "R252"
+group = "sw"
+lib_id = "Device:R"
+value = "47K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080547K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_DRV_C5", "CAM_G_C5"]
+
+[[part]]
+ref = "R253"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_G_C5", "V12_PTC_C5"]
+
+[[part]]
+ref = "C250"
+group = "sw"
+lib_id = "Device:C"
+value = "47nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B473KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B473KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "47 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Gate-drain capacitor: sets the ~3 ms soft turn-on" }
+between = ["CAM_G_C5", "CAM_V12_C5"]
+
+[[part]]
+ref = "Q251"
+group = "sw"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BSS138"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "50 V, Vgs(th) 0.8-1.5 V, 6 ohm at 4.5 V", Verified = "YES", Why = "Level shifter: 3.3 V logic pulls the 12 V gate network" }
+pins = """
+1 G CAM_LG_C5
+2 S GND
+3 D CAM_DRV_C5
+"""
+
+[[part]]
+ref = "R250"
+group = "sw"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_ON_C5", "CAM_LG_C5"]
+
+[[part]]
+ref = "R251"
+group = "sw"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_LG_C5", "GND"]
+
+[[part]]
+ref = "TP250"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_PWR_C5"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_PWR_C5
+"""
+
+[[part]]
+ref = "TP251"
+group = "sw"
+lib_id = "Connector:TestPoint"
+value = "CAM_V12_C5"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 CAM_V12_C5
+"""

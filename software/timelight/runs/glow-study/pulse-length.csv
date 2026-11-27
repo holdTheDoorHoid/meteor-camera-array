@@ -1,0 +1,6 @@
+pulse_ms,pulse_frames,peak_counts,ok_at_peak,rms_error_ms,median_stated_ms,ok_at_quarter_peak,rms_error_quarter_ms,brightest_unnoticed_pixel_counts,worst_p_meteor_threshold_any_brightness,worst_p_fireball_threshold_any_brightness,meteor_mag_loss_at_10_counts
+60,1.50,0.401,24/24,0.1034,0.0842,24/24,0.3488,12.5,1.000,0.636,0.061
+100,2.50,0.401,24/24,0.1106,0.0836,24/24,0.3568,8.19,0.878,0.998,0.120
+180,4.50,0.401,24/24,0.0951,0.0834,24/24,0.3264,5.39,0.000,1.000,0.221
+340,8.50,0.401,24/24,0.1269,0.0834,24/24,0.4141,3.54,0.000,1.000,0.361
+500,12.50,0.401,24/24,0.1186,0.0834,24/24,0.3691,3.08,0.000,1.000,0.433

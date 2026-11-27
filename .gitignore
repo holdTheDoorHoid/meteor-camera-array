@@ -1,0 +1,19 @@
+target/
+refs-local/
+*.swp
+__pycache__/
+*.pyc
+
+# scratch and regenerable build output
+hardware/mount/work/
+hardware/io-board/build/*
+!hardware/io-board/build/layout/
+hardware/io-board/build/layout/*
+!hardware/io-board/build/layout/*.md
+
+# KiCad per-user and backup files
+*.kicad_prl
+fp-info-cache
+*-backups/
+_autosave-*
+*.lck

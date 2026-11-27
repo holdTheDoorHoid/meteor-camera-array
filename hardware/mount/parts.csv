@@ -1,0 +1,40 @@
+Item,Kind,Material / grade,Thickness or size,Flat size (mm),Qty,Mass each (kg),Notes
+boxplate,laser cut and bent plate,aluminium 5052-H32,"4 mm, no bends",224 x 307,1,0.615,"Box plate: bolts to the box base's mounting holes; carries trunnions, shield clips, bonding and cable tab. Flat. Self-clinching studs pressed in by the cutting service (see fixings)."
+trunnion_r,laser cut and bent plate,aluminium 5052-H32,"5 mm, inside bend radius 7.5 mm",261 x 201,1,0.637,"Trunnion, right: one 90 deg bend; pivot, 6 index holes, clamp hole, engraved elevation scale on the face outside the bend."
+trunnion_l,laser cut and bent plate,aluminium 5052-H32,"5 mm, inside bend radius 7.5 mm",261 x 201,1,0.637,"Trunnion, left: mirror image of the right one (use its own file)."
+cheek_r,laser cut and bent plate,aluminium 5052-H32,"5 mm, no bends",250 x 438,1,0.613,"Cheek, right: flat; pivot, 12 numbered index holes, curved clamp slot, pointer notch, saddle and arm holes."
+cheek_l,laser cut and bent plate,aluminium 5052-H32,"5 mm, no bends",250 x 438,1,0.613,"Cheek, left: mirror image of the right one (use its own file)."
+saddle,laser cut and bent plate,aluminium 5052-H32,"6 mm, inside bend radius 9 mm",294 x 155,1,0.726,"Pole saddle: 90 deg V for the pole, flat lands for the clamp bolts, flanges to the cheeks. 6 bends."
+clamp,laser cut and bent plate,aluminium 5052-H32,"6 mm, inside bend radius 9 mm",190 x 155,1,0.471,Rear clamp: V plate that closes on the back of the pole. 6 bends.
+wallsaddle,laser cut and bent plate,aluminium 5052-H32,"6 mm, inside bend radius 9 mm",797 x 150,1 (wall kit),1.915,"Wall saddle (wall kit only): same V and lands, 230 mm stand-off flanges and feet with four wall fixings."
+clip,laser cut and bent plate,aluminium 5052-H32,"3 mm, inside bend radius 4.5 mm",82 x 30,6,0.019,Shield clip: one 90 deg bend.
+shield,laser cut and bent plate,aluminium 5052-H32,"2 mm, inside bend radius 3 mm",850 x 116,1,0.527,"Sun shield: top and two sides, two 90 deg bends; white powder-coat on the OUTSIDE only (keep the inside bare)."
+arm,laser cut and bent plate,aluminium 5052-H32,"6 mm, inside bend radius 9 mm",368 x 50,1,0.290,Sensor arm: one 90 deg bend (root tab bolts to the right cheek).
+post,laser cut and bent plate,aluminium 5052-H32,"4 mm, inside bend radius 6 mm",114 x 325,1,0.394,"Sensor post: angle, one 90 deg bend."
+platform,laser cut and bent plate,aluminium 5052-H32,"3 mm, inside bend radius 4.5 mm",183 x 74,1,0.090,Sensor platform: one 90 deg bend; GPS hole and the 19 mm tongue the rain sensor's arm clamps over.
+Box mounting screws,fixing,stainless A4-70,M6 x 20 (PLACEHOLDER size and length),,4,,Through the box base's own mounting holes into the box plate; nyloc nut + 2 washers each
+Flush-head self-clinching studs,fixing,"stainless (e.g. PEM FHS type, confirm grade for aluminium with the cutting service)",M6 x 20,,8,,Pressed into the box plate for the trunnions (nuts behind); flush on the face against the box
+Flush-head self-clinching studs,fixing,stainless,M5 x 12,,6,,"In the box plate, for the shield clips"
+Nyloc nuts + washers for the studs,fixing,stainless A4,M6 and M5,,8 + 6,,
+Pivot bolts,fixing,stainless A4-70 hex bolt,M10 x 30,,2,,"Nyloc nut, 2 washers each; tighten 25 N m (estimate)"
+Slot clamp bolts,fixing,stainless A4-70,M8 x 25,,2,,Large (penny) washer under the head over the slot; nyloc; 12 N m (estimate)
+Index pins,fixing,stainless clevis pin with head (ISO 2341-B),6 x 20 mm,,2,,"With split pins (ISO 1234, 1.6 x 12, stainless) and a short tether chain each"
+Saddle to cheek bolts,fixing,stainless A4-70,M8 x 25,,4,,Nyloc + 2 washers
+Pole clamp bolts,fixing,stainless A4-70,M8 x 100 (full thread),,4,,Nyloc + 2 washers; anti-seize on the threads; about 6 N m (estimate)
+Arm to cheek,fixing,stainless A4-70,M6 x 20,,3,,Nyloc + washers
+Post to arm,fixing,stainless A4-70,M6 x 16,,4,,Nyloc + washers
+Platform to post,fixing,stainless A4-70,M5 x 12,,2,,Nyloc + washers
+Shield to clips,fixing,stainless A4 button head,M5 x 10,,12,,Nyloc + washers
+Rain sensor to tongue,fixing,stainless,1/4 inch or M6 x 25 (to suit the RG-9's 1/4 inch holes),,2,,
+"P-clips, rubber lined",fixing,stainless,for 8-12 mm cable,,8,,Cable route; M5 screws
+Bonding braid,electrical,tinned copper braid 16 mm2 with tinned lugs,0.4 m and 0.5 m,,2,,Box stud to box plate tab; box plate tab to cheek (crosses the tilt joint with slack)
+Bonding braid to pole,electrical,tinned copper 16 mm2,0.5 m,,1,,Cheek to the pole earth clamp
+Serrated (toothed) washers,electrical,stainless,M6,,6,,"At every bonding joint, on bare metal; anti-oxidant paste"
+Pole earth clamp,bought,listed earth clamp for 38-60 mm pipe,,,1,,not chosen; to the electrician's choice
+Air-sensor shade,bought,multi-plate radiation shield,about 130 x 200 mm (PLACEHOLDER envelope),,1,0.3 (estimate),"Found: R. M. Young 41003 ($164, takes sensors up to 26 mm), Davis 7714 ($145), Campbell RAD10 (no price), or the open 3D-PAWS printed design. Not chosen; its bracket decides the two holes in the arm."
+Rain sensor,bought (already in the electronics plan),Hydreon RG-9,about 75 x 70 mm (ESTIMATE),,1,0.1 (estimate),"Its own arm clamps over a 19 mm strap with two 1/4 inch holes (maker's manual, via search)"
+GPS antenna,bought (already in the electronics plan),screw-mount puck antenna (magnetic ones will not hold on aluminium),about 65 x 22 mm (ESTIMATE),,1,0.1 (estimate),12.7 mm hole in the platform is a PLACEHOLDER for its thread
+"Pole clamp kits, U-bolts",bought,,,,0,,Not used: the two laser-cut V plates and four bolts fit 38-60 mm poles; U-bolts sized for 60 mm cannot grip 38 mm
+Wall kit: stub tube,bought,steel tube 48.3 x 3.2 mm (galvanised) or stainless,500 mm long,,1 (wall kit),1.8 (steel),Wall kit only
+Wall kit: wall anchors,bought,to suit the wall,M8,,4 (wall kit),,not chosen
+Wall kit: clamp bolts,fixing,stainless A4-70,M8 x 100,,4 (wall kit),,plus a second rear clamp plate

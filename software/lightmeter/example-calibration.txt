@@ -1,0 +1,9 @@
+# Light meter calibration. EXAMPLE ONLY: these numbers match the simulator,
+# not a real unit. Replace them with the bench results (head-electronics.md 6.9).
+vref_volts = 2.5                 # converter reference
+slope_volts_per_decade = 0.200   # log amplifier slope
+volts_at_reference = 1.500       # amplifier output at reference_amps
+reference_amps = 1e-6
+dark_amps = 0                    # photodiode dark current to subtract
+lux_per_amp = 1.05e6             # about 1 / (0.95 uA per lux), S1337 with tungsten light
+zero_magnitude_lux = 2.54e-6     # a magnitude-0 star above the atmosphere

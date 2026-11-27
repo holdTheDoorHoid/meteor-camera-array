@@ -1,0 +1,12 @@
+== software/skyplan/runs/nose-8mm/nose-fitcheck.scad
+   OpenSCAD took 261 s
+   OpenSCAD: Simple: yes
+   OpenSCAD:    Facets:       8817
+   OpenSCAD:    Volumes:         2
+   File: software/skyplan/runs/nose-8mm/nose-fitcheck.stl
+   Triangles: 23460, vertices: 11712
+   Volume: 596.6 cm3
+   Size: 208.9 x 111.4 x 218.3 mm (x from -104.5 to 104.5, y from -31.8 to 79.6, z from -121.8 to 96.5)
+   Separate pieces: 1
+   Edges not shared by exactly two faces: 0
+   Result: ONE CLOSED SOLID

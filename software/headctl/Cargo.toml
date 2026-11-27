@@ -1,0 +1,18 @@
+[package]
+name = "headctl"
+version = "0.1.0"
+edition = "2021"
+description = "Control program for the helper computer (HUB) in the meteor camera head: watchdog, sensors, window heaters, fan, camera power, records."
+publish = false
+
+[dependencies]
+clap = { version = "4", features = ["derive", "wrap_help"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+# Thin access to Linux system calls: GPIO/I2C ioctls, serial port settings,
+# file locks, signals. No other system library is needed.
+libc = "0.2"
+
+[profile.release]
+debug = false

@@ -1,0 +1,17 @@
+[package]
+name = "lm-sim"
+description = "Stands in for the L1 light meter controller: produces the same byte stream from a model of the sky, lamps, fireballs and faults."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lm-sim"
+path = "src/main.rs"
+
+[dependencies]
+lm-proto = { path = "../lm-proto" }
+clap = { version = "4.5", features = ["derive", "wrap_help"] }
+# Only for creating a pseudo-terminal (openpty).
+libc = "0.2"

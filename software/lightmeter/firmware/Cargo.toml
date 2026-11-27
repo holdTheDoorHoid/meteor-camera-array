@@ -1,0 +1,36 @@
+[package]
+name = "lm-firmware"
+description = "Firmware for the L1 light meter controller: Raspberry Pi Pico 2 (RP2350) reading a TI ADS1256 converter. UNTESTED ON HARDWARE."
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "lm-firmware"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+lm-proto = { path = "../lm-proto" }
+rp235x-hal = { version = "0.4", features = ["rt", "critical-section-impl", "binary-info"] }
+cortex-m = "0.7"
+cortex-m-rt = "0.7"
+critical-section = "1.2"
+embedded-hal = "1.0"
+fugit = "0.3"
+usb-device = "0.3"
+usbd-serial = "0.2"
+pio = "0.3"
+
+[profile.release]
+opt-level = "s"
+debug = 2
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.dev]
+panic = "abort"
+opt-level = 1

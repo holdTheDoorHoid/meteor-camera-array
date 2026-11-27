@@ -1,0 +1,628 @@
+[sheet]
+name = "01_power"
+title = "Power entry, protection, power monitor, branch fuses, rails"
+source = "hardware/head-electronics.md 3.4, 3.5; hardware/enclosure-and-wiring.md 6 (run 3, 15, 16), 8.1; docs/interfaces.md 9.2"
+revision = "A-draft"
+date = "2026-11-26"
+company = "Meteor camera array - head I/O board (schematic only, nothing built)"
+comments = ["V12 in -> 7.5 A blade fuse -> reverse-polarity P-FET -> TVS + bulk -> 12 mOhm shunt (INA226 0x40) -> V12", "Branch fuses: HUB 2 A, switch 1 A, I/O board 0.5 A (cameras, heater, fan fuses are on their own sheets)", "V3P3_T and V5A: ADP7142 40 V LDOs behind a pre-drop resistor. Nothing here is built or measured."]
+
+[nets]
+power = ["GND", "V12", "V12_IO", "V3P3_T", "V5A", "HUB_3V3"]
+global = ["I2C1_SDA", "I2C1_SCL", "V_LED"]
+power_flags = ["V12", "V12_IO"]
+flag_nodes = ["V12_LDO3", "V12_LDO5"]
+
+[[group]]
+id = "entry"
+title = "Power entry: run 3 from the outside converter (cable 1.5 mm2)"
+note = """
+J101 is a latching Mini-Fit Jr plug (16 AWG fits). F101 is the main 7.5 A MINI blade fuse (enclosure-and-wiring 8.1).
+Q101 is a P-channel MOSFET wired as a reverse-polarity block: if the plug is ever wired backwards its body diode is
+reverse-biased and the gate sees 0 V, so nothing downstream gets power. In normal use the gate is pulled to GND and
+the channel is fully on (about 8 to 12 mOhm). D102 keeps the gate within 15 V of the source during a surge.
+D101 (TVS) clips surges above about 17 V (24 V at 16 A). C101 is the bulk capacitor near the heater feed (3.5).
+"""
+
+[[group]]
+id = "mon"
+title = "Power monitor INA226 at 0x40 on the first sensor bus (interfaces.md 9.2)"
+note = """
+R102 is a 12 mOhm, 1 W shunt in the whole head's 12 V current: INA226 full scale is 81.92 mV, so 81.92/12 = 6.8 A
+full scale, 0.21 mA per count. At the 4.5 A worst case it drops 54 mV and dissipates 0.24 W. Route IN+ and IN-
+as a Kelvin pair from the shunt pads (layout note). A1 = A0 = GND gives address 0x40 (INA226 table 6-2).
+VS comes from the HUB's own 3.3 V (header pins 1/17) so the chip, its pull-ups and the bus all live and die
+together with the HUB; the INA226 SCL pin may not exceed VS + 0.3 V, so a separately powered chip would break that
+rule whenever the HUB is off. Bus inputs are rated 0 to 36 V (40 V abs max) whatever VS is doing.
+"""
+
+[[group]]
+id = "branch"
+title = "Branch fuses (enclosure-and-wiring 8.1): HUB 2 A, network switch 1 A, I/O board 0.5 A"
+note = """
+Littelfuse 154 OMNI-BLOK: a fast-acting NANO2 fuse in a solder-down holder, so a blown fuse is pulled out and replaced
+without soldering. The HUB is powered here through J102 (run 16), never through the 40-pin header.
+The 0.5 A I/O-board branch feeds both regulators, the rain sensor's 12 V and the timing-light LED supply.
+"""
+
+[[group]]
+id = "rails"
+title = "Always-on timing rail V3P3_T and quiet light-meter rail V5A"
+note = """
+Both are ADP7142 (2.7-40 V in, 200 mA, 11 uV rms noise, SOIC-8 with exposed pad, theta-JA 52.7 C/W on a 4-layer
+test board). A 2512 resistor in front of each moves part of the heat off the regulator.
+V3P3_T, worst case 45 mA (GPS breakout about 30, five LED sinks at 1 mA, logic, power LED) at 12.6 V in:
+R103 100 R drops 4.5 V (0.20 W), U102 sees 8.1 V and dissipates (8.1-3.3) x 0.045 = 0.22 W -> +12 K (datasheet
+theta) or about +22 K on a 2-layer board, so about 92 C at +70 C inside the box (limit 125 C).
+V5A, about 50 mA: R104 47 R drops 2.35 V (0.12 W), U103 dissipates (10.25-5) x 0.05 = 0.26 W -> about 96 C.
+At a 9 V dip on V12 both still have more than 1 V of headroom (dropout 200 mV at 200 mA).
+SS is left open (320 us soft start, datasheet); EN tied to VIN (datasheet's automatic start-up).
+"""
+
+[[group]]
+id = "pg"
+title = "Power-good light (V3P3_T present) and rail test points"
+note = """
+D103 shows that the always-on timing rail is up. JP101 is a solder jumper that is CLOSED as made: cut it to
+disable the light before the box is closed (no stray light near the cameras or the light meter,
+enclosure-and-wiring section 6 rules). About 0.5 mA.
+"""
+
+[[part]]
+ref = "J101"
+group = "entry"
+lib_id = "Connector_Generic:Conn_01x02"
+value = "V12 in"
+footprint = "Connector_Molex:Molex_Mini-Fit_Jr_5569-02A2_2x01_P4.20mm_Horizontal"
+mpn = "39-30-1020 (Molex 5569-02A2, right-angle)"
+manufacturer = "Molex"
+datasheet = "http://static.chipdip.ru/lib/531/DOC013531688.pdf"
+fields = { TempRange = "-40 to +105 C (Molex spec sheet 0039301020, 2021)", KeyRating = "13 A with 45750 HCS terminals on 16 AWG, 600 V; right-angle, snap-in pegs; mates with 5557 receptacle housing", Verified = "YES", Why = "Latching power plug for the 1.5 mm2 (16 AWG) run-3 wires. Was drawn as a vertical 5566-02A footprint, but 39-30-1020 is the RIGHT-ANGLE 5569-02A2: footprint changed so the plug enters from the board edge into the cable alley" }
+pins = """
+1 Pin_1 V12_IN
+2 Pin_2 GND
+"""
+
+[[part]]
+ref = "F101"
+group = "entry"
+lib_id = "Device:Fuse"
+value = "7.5 A MINI blade"
+footprint = "Fuse:Fuseholder_Blade_Mini_Keystone_3568"
+mpn = "029707.5WXNV fuse in Keystone 3568 holder"
+manufacturer = "Littelfuse / Keystone"
+datasheet = "https://docs.rs-online.com/fc43/0900766b8002e90e.pdf"
+fields = { TempRange = "fuse -40 to +125 C; holder -50 to +145 C (Keystone M65 p42)", KeyRating = "7.5 A, 32 V DC, 1000 A interrupt; opens 0.75-600 s at 135 %, 0.15-5 s at 200 %; holder 30 A (Keystone catalogue M65 p42, older page says 20 A)", Verified = "YES", Why = "Main fuse per enclosure-and-wiring 8.1; MINI blade is replaceable without tools" }
+between = ["V12_IN", "V12_F"]
+
+[[part]]
+ref = "Q101"
+group = "entry"
+lib_id = "Transistor_FET:SUD50P04-08"
+value = "SUD50P04-08"
+footprint = "Package_TO_SOT_SMD:TO-252-2"
+mpn = "SUD50P04-08-GE3"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/65594/sud50p04-08.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "-40 V, 8.1 mOhm at -10 V, 11.7 mOhm at -4.5 V, RthJA 50 C/W", Verified = "YES", Why = "Reverse-polarity block with 1/20 of a diode's loss: 0.25 W at 4.5 A instead of about 2.5 W; DPAK hand-solders" }
+pins = """
+1 G RP_GATE
+2 D V12_F
+3 S V12_P
+"""
+
+[[part]]
+ref = "R101"
+group = "entry"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Pulls the P-FET gate to GND so it is on whenever V12 is the right way round" }
+between = ["RP_GATE", "GND"]
+
+[[part]]
+ref = "D102"
+group = "entry"
+lib_id = "Diode:BZX84Cxx"
+value = "BZX84C15"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BZX84C15LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bzx84c2v4lt1-d.pdf"
+fields = { TempRange = "-65 to +150 C", KeyRating = "15 V zener (13.8-15.6 V)", Verified = "YES", Why = "Keeps Q101 gate-source under 15 V (part max 20 V) during a surge" }
+pins = """
+1 A RP_GATE
+2 NC NC
+3 K V12_P
+"""
+
+[[part]]
+ref = "D101"
+group = "entry"
+lib_id = "Diode:SMAJ15A"
+value = "SMAJ15A"
+footprint = "Diode_SMD:D_SMA"
+mpn = "SMAJ15A-E3/61"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/88390/smaj50a.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "15 V stand-off, 16.7 V min breakdown, 24.4 V clamp, 400 W 10/1000 us", Verified = "YES", Why = "Surge clamp on the incoming 12 V; pin 1 is the cathode (band) to V12_P. An SMBJ15A (600 W) fits the SMB pad if more margin is wanted" }
+pins = """
+1 A1 V12_P
+2 A2 GND
+"""
+
+[[part]]
+ref = "C101"
+group = "entry"
+lib_id = "Device:C_Polarized"
+value = "470uF 35V"
+footprint = "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
+mpn = "EEU-FR1V471"
+manufacturer = "Panasonic"
+datasheet = "https://storage.googleapis.com/graviton-electric-symbols/document_assets/lcsc/2304140030_PANASONIC-EEUFR1V471_C178715.pdf"
+fields = { TempRange = "-40 to +105 C (FR series sheet, 2016)", KeyRating = "470 uF 35 V, D10 x L16 mm (17.5 max), 5.0 mm pitch, 1790 mA rms ripple, 28 mOhm at 100 kHz, 8000 h at 105 C", Verified = "YES", Why = "Bulk capacitor on V12 near the heater feed (head-electronics 3.5); 35 V so a clamped surge cannot exceed it" }
+pins = """
+1 ~ V12_P
+2 ~ GND
+"""
+
+[[part]]
+ref = "C102"
+group = "entry"
+lib_id = "Device:C"
+value = "10uF 35V"
+footprint = "Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder"
+mpn = "GRM32ER7YA106KA12L"
+manufacturer = "Murata"
+datasheet = "https://docs.rs-online.com/16b7/0900766b815fe4e2.pdf"
+fields = { TempRange = "-55 to +125 C (X7R, Murata sheet)", KeyRating = "10 uF 35 V X7R 1210; about 8.6 uF at 12 V (-14 %, Murata DC-bias curve, 2017 sheet via RS)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V12_P", "GND"]
+
+[[part]]
+ref = "C103"
+group = "entry"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V12_P", "GND"]
+
+[[part]]
+ref = "R102"
+group = "mon"
+lib_id = "Device:R"
+value = "12m"
+footprint = "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
+mpn = "WSL2512R0120FEA"
+manufacturer = "Vishay Dale"
+datasheet = "https://www.vishay.com/docs/30100/wsl.pdf"
+fields = { TempRange = "-65 to +170 C", KeyRating = "1 W, 1 %, 12 mOhm", Verified = "YES", Why = "Current shunt sized for about 6 A full scale (6.8 A with the INA226's 81.92 mV range)" }
+between = ["V12_P", "V12"]
+
+[[part]]
+ref = "U101"
+group = "mon"
+lib_id = "Sensor_Energy:INA226"
+value = "INA226"
+footprint = "Package_SO:TSSOP-10_3x3mm_P0.5mm"
+mpn = "INA226AIDGSR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/ina226.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "VS 2.7-5.5 V, bus 0-36 V, shunt +-81.92 mV, 16 bit", Verified = "YES", Why = "Named in interfaces.md 9.2; only package is VSSOP-10 (0.5 mm pitch): hand-solderable with flux and a fine tip, the one fine-pitch part" }
+pins = """
+1  A1      GND
+2  A0      GND
+3  ~{Alert} NC
+4  SDA     I2C1_SDA
+5  SCL     I2C1_SCL
+6  VS      HUB_3V3
+7  GND     GND
+8  Vbus    V12
+9  Vin-    V12
+10 Vin+    V12_P
+"""
+
+[[part]]
+ref = "C104"
+group = "mon"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["HUB_3V3", "GND"]
+
+[[part]]
+ref = "F102"
+group = "branch"
+lib_id = "Device:Fuse"
+value = "2 A"
+footprint = "Fuse:Fuseholder_Littelfuse_Nano2_154x"
+mpn = "0154002.DR"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/products/fuse-blocks-fuseholders-and-fuse-accessories/fuse-blocks/154"
+fields = { TempRange = "-55 to +125 C", KeyRating = "2 A fast, 125 V", Verified = "YES", Why = "HUB branch, 8.1", KeyRating_holder = "OMNI-BLOK holder is SMD: 9.73 x 5.03 x 3.81 mm, pads 4.24 x 3.81 with 2.13 gap, -55 to +125 C (Littelfuse 154 sheet 09/16/20)" }
+between = ["V12", "V12_HUB"]
+
+[[part]]
+ref = "J102"
+group = "branch"
+lib_id = "Connector_Generic:Conn_01x02"
+value = "HUB 12V"
+footprint = "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Horizontal"
+mpn = "43650-0200"
+manufacturer = "Molex"
+datasheet = "https://www.molex.com/en-us/products/part-detail/436500200"
+fields = { TempRange = "not read (series -40 to +105 C per search snippets)", KeyRating = "right-angle 3.00 mm latching; 8.5 A per contact with 43030 crimps for 20-24 AWG (43030 sheet read)", Verified = "UNVERIFIED", Why = "Latching 2-pin plug, run 16 to the HUB carrier's 12 V input", Note = "Molex pages and drawings timed out on 2026-11-26; sister parts 43650-0204 / 43045-0807 are right-angle 3.00 mm with metal retention clips, so confirm the exact suffix (pegs or clips) at ordering" }
+pins = """
+1 Pin_1 V12_HUB
+2 Pin_2 GND
+"""
+
+[[part]]
+ref = "F103"
+group = "branch"
+lib_id = "Device:Fuse"
+value = "1 A"
+footprint = "Fuse:Fuseholder_Littelfuse_Nano2_154x"
+mpn = "0154001.DR"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/products/fuse-blocks-fuseholders-and-fuse-accessories/fuse-blocks/154"
+fields = { TempRange = "-55 to +125 C", KeyRating = "1 A fast, 125 V", Verified = "YES", Why = "Network switch branch, 8.1", KeyRating_holder = "OMNI-BLOK holder is SMD: 9.73 x 5.03 x 3.81 mm, pads 4.24 x 3.81 with 2.13 gap, -55 to +125 C (Littelfuse 154 sheet 09/16/20)" }
+between = ["V12", "V12_SW"]
+
+[[part]]
+ref = "J103"
+group = "branch"
+lib_id = "Connector_Generic:Conn_01x02"
+value = "Switch 12V"
+footprint = "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Horizontal"
+mpn = "43650-0200"
+manufacturer = "Molex"
+datasheet = "https://www.molex.com/en-us/products/part-detail/436500200"
+fields = { TempRange = "not read (series -40 to +105 C per search snippets)", KeyRating = "right-angle 3.00 mm latching; 8.5 A per contact with 43030 crimps for 20-24 AWG (43030 sheet read)", Verified = "UNVERIFIED", Why = "Latching 2-pin plug, run 15 to the switch", Note = "Molex pages and drawings timed out on 2026-11-26; sister parts 43650-0204 / 43045-0807 are right-angle 3.00 mm with metal retention clips, so confirm the exact suffix (pegs or clips) at ordering" }
+pins = """
+1 Pin_1 V12_SW
+2 Pin_2 GND
+"""
+
+[[part]]
+ref = "F104"
+group = "branch"
+lib_id = "Device:Fuse"
+value = "0.5 A"
+footprint = "Fuse:Fuseholder_Littelfuse_Nano2_154x"
+mpn = "0154.500DR"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/products/fuse-blocks-fuseholders-and-fuse-accessories/fuse-blocks/154"
+fields = { TempRange = "-55 to +125 C", KeyRating = "0.5 A fast, 125 V", Verified = "YES", Why = "I/O-board branch, 8.1", KeyRating_holder = "OMNI-BLOK holder is SMD: 9.73 x 5.03 x 3.81 mm, pads 4.24 x 3.81 with 2.13 gap, -55 to +125 C (Littelfuse 154 sheet 09/16/20)" }
+between = ["V12", "V12_IO"]
+
+[[part]]
+ref = "R103"
+group = "rails"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
+mpn = "CRCW2512100RFKEG"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "1.0 W at 70 C, 1 %", Verified = "YES", Why = "Pre-drop resistor: takes about half the heat off U102" }
+between = ["V12_IO", "V12_LDO3"]
+
+[[part]]
+ref = "C105"
+group = "rails"
+lib_id = "Device:C"
+value = "2.2uF"
+footprint = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+mpn = "CL31B225KBHNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL31B225KBHNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "2.2 uF 50 V X7R 1206, in production (maker page); DC-bias loss at 12 V NOT read", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V12_LDO3", "GND"]
+
+[[part]]
+ref = "U102"
+group = "rails"
+lib_id = "Regulator_Linear:ADP7142ARDZ-3.3"
+value = "ADP7142ARDZ-3.3"
+footprint = "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm"
+mpn = "ADP7142ARDZ-3.3-R7"
+manufacturer = "Analog Devices"
+datasheet = "https://www.analog.com/media/en/technical-documentation/data-sheets/adp7142.pdf"
+fields = { TempRange = "-40 to +125 C ambient, Tj max 150 C", KeyRating = "2.7-40 V in (44 V abs), 200 mA, +-1.8 %", Verified = "YES", Why = "Tolerates the full 12 V (and a clamped surge) directly, SOIC hand-solders, same part as V5A. Datasheet read from an RS mirror (Rev. A); ADI site did not load" }
+pins = """
+1 VOUT V3P3_T
+2 VOUT V3P3_T
+3 SENSE/ADJ V3P3_T
+4 GND GND
+5 EN V12_LDO3
+6 SS NC
+7 VIN V12_LDO3
+8 VIN V12_LDO3
+9 GND GND
+"""
+
+[[part]]
+ref = "C106"
+group = "rails"
+lib_id = "Device:C"
+value = "4.7uF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B475KAFNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B475KAFNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "4.7 uF 25 V X7R 0805, 1.25 mm, mass production (maker page); 16 V version CL21B475KOFNNN is NRND, so 25 V chosen", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C107"
+group = "rails"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "R104"
+group = "rails"
+lib_id = "Device:R"
+value = "47R"
+footprint = "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
+mpn = "CRCW251247R0FKEG"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "1.0 W at 70 C, 1 %", Verified = "YES", Why = "Pre-drop resistor for the quiet 5 V regulator" }
+between = ["V12_IO", "V12_LDO5"]
+
+[[part]]
+ref = "C108"
+group = "rails"
+lib_id = "Device:C"
+value = "2.2uF"
+footprint = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+mpn = "CL31B225KBHNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL31B225KBHNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "2.2 uF 50 V X7R 1206, in production (maker page); DC-bias loss at 12 V NOT read", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V12_LDO5", "GND"]
+
+[[part]]
+ref = "U103"
+group = "rails"
+lib_id = "Regulator_Linear:ADP7142ARDZ-5.0"
+value = "ADP7142ARDZ-5.0"
+footprint = "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm"
+mpn = "ADP7142ARDZ-5.0-R7"
+manufacturer = "Analog Devices"
+datasheet = "https://www.analog.com/media/en/technical-documentation/data-sheets/adp7142.pdf"
+fields = { TempRange = "-40 to +125 C ambient", KeyRating = "2.7-40 V in, 200 mA, 11 uV rms", Verified = "YES", Why = "Low-noise linear regulator for the light meter, kept apart from the HUB's switching supply (head-electronics 3.4)" }
+pins = """
+1 VOUT V5A
+2 VOUT V5A
+3 SENSE/ADJ V5A
+4 GND GND
+5 EN V12_LDO5
+6 SS NC
+7 VIN V12_LDO5
+8 VIN V12_LDO5
+9 GND GND
+"""
+
+[[part]]
+ref = "C109"
+group = "rails"
+lib_id = "Device:C"
+value = "10uF 16V"
+footprint = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+mpn = "GRM31CR71C106KAC7L"
+manufacturer = "Murata"
+datasheet = "https://extranet.mandieselturbo.com/electronics/datasheets/muRata/GRMxx%20Series/GRM31CR71C106KA12.pdf"
+fields = { TempRange = "-55 to +125 C (X7R, Murata sheet)", KeyRating = "10 uF 16 V X7R 1206; about -10 % at 5 V (curve of GRM31CR71C106KA12, whose sheet names KAC7 as its replacement; KAC7 sheet itself not read)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V5A", "GND"]
+
+[[part]]
+ref = "C110"
+group = "rails"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V5A", "GND"]
+
+[[part]]
+ref = "R105"
+group = "rails"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "RC filter for the timing-light LED anodes (5 mA max -> 0.5 V drop)" }
+between = ["V12_IO", "V_LED"]
+
+[[part]]
+ref = "C111"
+group = "rails"
+lib_id = "Device:C"
+value = "10uF 35V"
+footprint = "Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder"
+mpn = "GRM32ER7YA106KA12L"
+manufacturer = "Murata"
+datasheet = "https://docs.rs-online.com/16b7/0900766b815fe4e2.pdf"
+fields = { TempRange = "-55 to +125 C (X7R, Murata sheet)", KeyRating = "10 uF 35 V X7R 1210; about 8.6 uF at 12 V (-14 %, Murata DC-bias curve, 2017 sheet via RS)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V_LED", "GND"]
+
+[[part]]
+ref = "R106"
+group = "pg"
+lib_id = "Device:R"
+value = "2K2"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08052K20FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["V3P3_T", "PG_LED_A"]
+
+[[part]]
+ref = "JP101"
+group = "pg"
+lib_id = "Jumper:SolderJumper_2_Bridged"
+value = "cut to disable"
+footprint = "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
+mpn = "- (copper only)"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Lets the power-good light be disabled, task item 13" }
+pins = """
+1 A PG_LED_A
+2 B PG_LED_J
+"""
+
+[[part]]
+ref = "D103"
+group = "pg"
+lib_id = "Device:LED"
+value = "green"
+footprint = "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder"
+mpn = "APT2012SGC"
+manufacturer = "Kingbright"
+datasheet = "https://www.kingbrightusa.com/images/catalog/SPEC/APT2012SGC.pdf"
+fields = { TempRange = "-40 to +85 C", KeyRating = "GaP green, 568 nm", Verified = "YES", Why = "Plain 0805 indicator" }
+pins = """
+1 K GND
+2 A PG_LED_J
+"""
+
+[[part]]
+ref = "TP101"
+group = "pg"
+lib_id = "Connector:TestPoint"
+value = "V12_IN"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+new_row = true
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V12_IN
+"""
+
+[[part]]
+ref = "TP102"
+group = "pg"
+lib_id = "Connector:TestPoint"
+value = "V12"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V12
+"""
+
+[[part]]
+ref = "TP103"
+group = "pg"
+lib_id = "Connector:TestPoint"
+value = "V12_IO"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V12_IO
+"""
+
+[[part]]
+ref = "TP104"
+group = "pg"
+lib_id = "Connector:TestPoint"
+value = "V3P3_T"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V3P3_T
+"""
+
+[[part]]
+ref = "TP105"
+group = "pg"
+lib_id = "Connector:TestPoint"
+value = "V5A"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V5A
+"""
+
+[[part]]
+ref = "TP106"
+group = "pg"
+lib_id = "Connector:TestPoint"
+value = "V_LED"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V_LED
+"""
+
+[[part]]
+ref = "TP107"
+group = "pg"
+lib_id = "Connector:TestPoint"
+value = "GND"
+footprint = "TestPoint:TestPoint_Keystone_5005-5009_Compact"
+mpn = "Keystone 5006 (black, GND) / 5005 (red)"
+manufacturer = "Keystone"
+datasheet = "https://www.keyelco.com/category.cfm/Test-Points"
+fields = { TempRange = "not found", KeyRating = "THT test point, 1.60 mm hole (distributor listing); Keystone pages unreachable 2026-11-26", Verified = "UNVERIFIED", Why = "Test point, task item 13" }
+pins = """
+1 1 GND
+"""
+
+[[part]]
+ref = "TP108"
+group = "pg"
+lib_id = "Connector:TestPoint"
+value = "GND"
+footprint = "TestPoint:TestPoint_Keystone_5005-5009_Compact"
+mpn = "Keystone 5006 (black, GND) / 5005 (red)"
+manufacturer = "Keystone"
+datasheet = "https://www.keyelco.com/category.cfm/Test-Points"
+fields = { TempRange = "not found", KeyRating = "THT test point, 1.60 mm hole (distributor listing); Keystone pages unreachable 2026-11-26", Verified = "UNVERIFIED", Why = "Test point, task item 13" }
+pins = """
+1 1 GND
+"""

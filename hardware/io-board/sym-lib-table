@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "mca_io") (type "KiCad") (uri "${KIPRJMOD}/lib/mca_io.kicad_sym") (options "") (descr "Meteor camera array project library"))
+)

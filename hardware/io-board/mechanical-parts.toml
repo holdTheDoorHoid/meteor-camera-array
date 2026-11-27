@@ -1,0 +1,104 @@
+# Mechanical parts of the head I/O board that have no schematic symbol (added 2026-11-26 with the two-sided placement).
+# tools/bom.py appends one row per entry to parts-list.csv (sheet "mechanical"). Nothing here has been bought or
+# measured, and no maker page was read in this pass: every entry is UNVERIFIED until its datasheet is checked.
+# Part numbers are examples of common catalogue parts with the right size; any equivalent will do.
+
+[[part]]
+ref = "MP1"
+qty = 1
+value = "Female socket strip 1x8, 2.54 mm, 8.5 mm tall"
+maker = "Sullins Connector Solutions"
+part_number = "PPTC081LFBN-RC (or equivalent)"
+where = "U401 J5 position (8 pins along the breakout's right-hand edge as placed)"
+why = "The GPS breakout plugs in instead of being soldered, so it can be lifted off to change a fuse under it"
+rating = "2.54 mm pitch, through-hole; temperature range not read"
+
+[[part]]
+ref = "MP2"
+qty = 1
+value = "Female socket strip 1x4, 2.54 mm, 8.5 mm tall"
+maker = "Sullins Connector Solutions"
+part_number = "PPTC041LFBN-RC (or equivalent)"
+where = "U401 J3 position (4 pins along the breakout's lower edge as placed)"
+why = "Second socket strip of the GPS breakout (J3 carries only ground and 3.3 V, it is there to hold the board)"
+rating = "2.54 mm pitch, through-hole; temperature range not read"
+
+[[part]]
+ref = "MP3"
+qty = 1
+value = "Male pin header 1x8 + 1x4, 2.54 mm, straight (cut from a 1x40 strip)"
+maker = "Sullins Connector Solutions"
+part_number = "PRPC040SAAN-RC (or equivalent)"
+where = "soldered into the SparkFun breakout's J5 and J3"
+why = "Mates with MP1/MP2"
+rating = "2.54 mm pitch"
+
+[[part]]
+ref = "MP4"
+qty = 4
+value = "M3 nylon hex standoff, female-female, 11 mm (confirm: socket 8.5 + header plastic 2.5)"
+maker = "any"
+part_number = "M3 x 11 mm nylon F-F hex standoff"
+where = "the four 3.2 mm holes under the GPS breakout's corners"
+why = "Holds the breakout level and takes the antenna lead's pull off the sockets"
+rating = "nylon 6.6; check the temperature (+80 C inside the box)"
+
+[[part]]
+ref = "MP5"
+qty = 8
+value = "M3 x 5 mm nylon pan-head screw"
+maker = "any"
+part_number = "M3 x 5 nylon pan head"
+where = "MP4 standoffs: 4 from above through the breakout, 4 from below through this board (heads on the back, kept clear by the back keep-outs)"
+why = "Fixes MP4; nylon so nothing conducts near the GPS"
+rating = "head about 2 mm tall: under the 3 mm limit for the back"
+
+[[part]]
+ref = "MP6"
+qty = 4
+value = "M3 x 6 mm hex standoff, male-female, brass or aluminium (metal)"
+maker = "any"
+part_number = "M3 x 6 M-F hex standoff, metal"
+where = "board to tray, at H1-H4"
+why = "6 mm leaves 3 mm under the tallest back-side part (3 mm max); metal so every mounting hole's chassis ring is bonded to the tray"
+rating = "6 mm is a choice (NOTES-placement.md 1): do not use shorter ones"
+
+[[part]]
+ref = "MP7"
+qty = 4
+value = "M3 x 6 mm pan-head screw + M3 split washer, stainless"
+maker = "any"
+part_number = "M3 x 6 A2 pan head"
+where = "from the top into MP6 at H1-H4; the run-32 bonding lug goes under the H1 screw head"
+why = "Fixes the board to its standoffs"
+rating = ""
+
+[[part]]
+ref = "MP8"
+qty = 5
+value = "M2.5 pan-head screw + nut + washer, stainless; length to suit the IF-E93's fixing tab (about 8 mm: confirm on a real part)"
+maker = "any"
+part_number = "M2.5 x 8 A2 pan head, M2.5 nut"
+where = "the 3.0 mm hole of each fibre light source D410-D450; nut on the back (kept clear by the back keep-outs)"
+why = "The source's leads alone must not take the pull of the fibre"
+rating = "the IF-E93 drawing does not give the tab's thickness"
+
+[[part]]
+ref = "MP9"
+qty = 1
+value = "Fibre guide for the bend at the tray notch (printed comb, five channels, R 25 mm) - NOT DESIGNED"
+maker = "to be made"
+part_number = "-"
+where = "on the tray at its bottom-edge notch (NOTES-placement.md 3)"
+why = "A plastic fibre left to itself straightens: the guide holds each fibre on its 25 mm bend through the notch"
+rating = ""
+
+[[part]]
+ref = "MP10"
+qty = 1
+value = "Black closed-cell foam strip, self-adhesive, about 60 x 10 x 5 mm"
+maker = "any"
+part_number = "-"
+where = "packed round the fibres in the tray notch"
+why = "Light seal between the electronics zone and the camera zone (enclosure-and-wiring 6)"
+rating = ""

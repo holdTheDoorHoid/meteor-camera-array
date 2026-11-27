@@ -1,0 +1,185 @@
+# Footprint check table for the head I/O board (layout start, 2026-11-26).
+# One row per footprint used. checked = "yes" (land pattern compared with the maker's drawing), "partly" (some
+# dimensions compared, the rest named), "no" (stock KiCad pattern for the package family, not compared with this
+# maker's land pattern), "n/a" (copper only, no bought part). tools/build.sh fails if a footprint in use has no row,
+# or a row names a footprint nobody uses. "source" says what was compared and where it came from.
+
+[[footprint]]
+id = "mca_io:SparkFun_GPS-18037_Sockets"
+checked = "yes"
+source = "Drawn by tools/fpgen/fpgen.py from SparkFun's Eagle board file v10 (github sparkfun/SparkFun_u-blox_MAX-M10S): J5 1x8 and J3 1x4 positions, 3.302 mm holes, 38.10 x 30.48 mm outline. The socket strips themselves are not chosen yet."
+
+[[footprint]]
+id = "mca_io:IFO_IF-E93_ConnectorLess"
+checked = "partly"
+source = "Drawn by tools/fpgen/fpgen.py from the IF-E93 data sheet rev 1/18 Fig. 5 (leads 2.54 apart, feet d1.52-1.63 5.08 apart and 2.54 ahead of the leads, tab hole 7.62 behind the feet, overall length 25.27 max). The scan is low resolution and the maker gives no PCB hole sizes: check the letter-to-feature reading against a real part before ordering."
+
+[[footprint]]
+id = "Fuse:Fuseholder_Littelfuse_Nano2_154x"
+checked = "yes"
+source = "Littelfuse 154 datasheet rev 09/16/20: pads 4.24 x 3.81 mm, 2.13 mm gap; the stock footprint has exactly these (pads at +-3.185 mm)."
+
+[[footprint]]
+id = "Fuse:Fuseholder_Blade_Mini_Keystone_3568"
+checked = "yes"
+source = "Keystone catalogue M65 p42: 4 pins on 9.9 x 3.40 mm; stock footprint 9.92 x 3.40 mm. Stock drill 1.78 mm vs the catalogue's 1.60 mm (older page 1.70): larger hole, fine for hand soldering."
+
+[[footprint]]
+id = "Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical"
+checked = "partly"
+source = "Wurth 61204021621 datasheet rev 002.001: 2 x 20 at 2.54 mm, body 58.46 x 9.0 mm, hole d1.1 +-0.15. Stock footprint: same grid, body 9.1 wide, drill 1.0 mm (within the maker's tolerance band for 0.64 mm square pins)."
+
+[[footprint]]
+id = "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
+checked = "yes"
+source = "Panasonic FR series sheet: EEU-FR1V471 is D10 x L16, 5.0 mm lead spacing, 0.6 mm leads; stock footprint D10, 5.00 mm, drill 1.0."
+
+[[footprint]]
+id = "Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical"
+checked = "partly"
+source = "Bourns 3296 datasheet rev 10/05: three in-line pins 2.54 mm apart, body 9.53 x 4.83 mm, 10.03 mm tall. Stock footprint has the same pin line; the recommended hole size was not read."
+
+[[footprint]]
+id = "Connector_Molex:Molex_Mini-Fit_Jr_5569-02A2_2x01_P4.20mm_Horizontal"
+checked = "no"
+source = "Stock footprint generated from Molex drawing 039300020_sd (named in it); the Molex drawing could not be loaded on 2026-11-26 (timeouts). 39-30-1020 = 5569-02A2 confirmed from Molex's spec sheet."
+
+[[footprint]]
+id = "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Horizontal"
+checked = "no"
+source = "Stock footprint (Molex drawing 436500300_sd named in it). Molex drawings unreachable 2026-11-26; current sister parts use metal clips instead of pegs: check the suffix and drawing at ordering."
+
+[[footprint]]
+id = "Connector_Molex:Molex_Micro-Fit_3.0_43650-0400_1x04_P3.00mm_Horizontal"
+checked = "no"
+source = "As 43650-0200."
+
+[[footprint]]
+id = "Connector_Molex:Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal"
+checked = "no"
+source = "Stock footprint; Molex drawing not reachable 2026-11-26."
+
+[[footprint]]
+id = "Connector_Molex:Molex_Micro-Fit_3.0_43045-0800_2x04_P3.00mm_Horizontal"
+checked = "no"
+source = "Stock footprint; Molex drawing not reachable 2026-11-26."
+
+[[footprint]]
+id = "Connector_Molex:Molex_Micro-Fit_3.0_43045-1000_2x05_P3.00mm_Horizontal"
+checked = "no"
+source = "Stock footprint; Molex drawing not reachable 2026-11-26."
+
+[[footprint]]
+id = "Package_TO_SOT_SMD:SOT-23"
+checked = "partly"
+source = "Stock IPC pattern. Package (TO-236 / SOT-23-3) and pin order read from the Si2319CDS (Vishay 66709), BAT54S (onsemi rev 18), BSS138, MMBT3904 and BZX84 sheets; the makers' own solder-pad drawings were not compared."
+
+[[footprint]]
+id = "Package_TO_SOT_SMD:SOT-23-5"
+checked = "partly"
+source = "Stock IPC pattern; TI DBV package named in the SN74LVC1G17/1G07/1G86 sheets; TI's example land pattern not compared."
+
+[[footprint]]
+id = "Package_TO_SOT_SMD:SOT-23-6"
+checked = "partly"
+source = "Stock IPC pattern; TI DBV-6 package (SN74LVC2G17); land pattern not compared."
+
+[[footprint]]
+id = "Package_TO_SOT_SMD:TO-252-2"
+checked = "partly"
+source = "Stock IPC pattern; Vishay SUD50P04-08 is TO-252 (DPAK); Vishay's pad drawing not compared."
+
+[[footprint]]
+id = "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+checked = "partly"
+source = "Stock IPC pattern; TI D-14 package named in the 74LVC32A/08A/14A and 74HC164 sheets; TI land pattern not compared."
+
+[[footprint]]
+id = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
+checked = "partly"
+source = "Stock IPC pattern; TI D-16 (CD74HC4060M); land pattern not compared."
+
+[[footprint]]
+id = "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm"
+checked = "no"
+source = "Stock pattern; the ADP7142 RD-8-1 exposed-pad size was not compared with this footprint's 2.29 x 3 mm pad. Check before ordering."
+
+[[footprint]]
+id = "Package_SO:SSOP-8_2.95x2.8mm_P0.65mm"
+checked = "partly"
+source = "Stock pattern; TI DCT (SM8) package of SN74LVC1G74DCT, 2.95 x 2.8 mm 0.65 pitch; land pattern not compared."
+
+[[footprint]]
+id = "Package_SO:TSSOP-10_3x3mm_P0.5mm"
+checked = "partly"
+source = "Stock pattern; TI DGS (VSSOP-10) of INA226; land pattern not compared. 0.5 mm pitch: the hardest part to hand-solder on the board."
+
+[[footprint]]
+id = "Diode_SMD:D_SMA"
+checked = "no"
+source = "Stock IPC pattern for DO-214AC (SMAJ15A, SMAJ5.0A)."
+
+[[footprint]]
+id = "Diode_SMD:D_SOD-123"
+checked = "no"
+source = "Stock IPC pattern (MBR0540)."
+
+[[footprint]]
+id = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+checked = "no"
+source = "Stock IPC 1812 hand-solder pattern; Bourns MF-MSMF and Littelfuse 1812L pad drawings not compared."
+
+[[footprint]]
+id = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+checked = "no"
+source = "Stock IPC 0805 hand-solder pattern (generic passive)."
+
+[[footprint]]
+id = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+checked = "no"
+source = "Stock IPC 1206 hand-solder pattern."
+
+[[footprint]]
+id = "Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder"
+checked = "no"
+source = "Stock IPC 1210 hand-solder pattern."
+
+[[footprint]]
+id = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+checked = "no"
+source = "Stock IPC 0805 hand-solder pattern."
+
+[[footprint]]
+id = "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+checked = "no"
+source = "Stock IPC 1206 hand-solder pattern."
+
+[[footprint]]
+id = "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
+checked = "no"
+source = "Stock IPC 2512 hand-solder pattern; for the WSL2512 shunt Vishay recommends its own Kelvin land: compare before ordering."
+
+[[footprint]]
+id = "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder"
+checked = "no"
+source = "Stock IPC 0805 LED pattern (Kingbright APT2012SGC)."
+
+[[footprint]]
+id = "TestPoint:TestPoint_Keystone_5005-5009_Compact"
+checked = "no"
+source = "Stock footprint, drill 1.6 mm; Keystone pages unreachable 2026-11-26 (distributor: 1.60 mm hole)."
+
+[[footprint]]
+id = "TestPoint:TestPoint_Pad_D1.5mm"
+checked = "n/a"
+source = "Bare copper pad, no part."
+
+[[footprint]]
+id = "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
+checked = "n/a"
+source = "Copper only."
+
+[[footprint]]
+id = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
+checked = "n/a"
+source = "M3 clearance hole 3.2 mm, plated, 6.4 mm pad with vias (chassis); no bought part."

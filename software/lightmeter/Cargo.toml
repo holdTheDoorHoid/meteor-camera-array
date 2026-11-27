@@ -1,0 +1,22 @@
+# Light meter (L1) software: shared wire protocol, HUB logger, simulator.
+# The Pico 2 firmware lives in ./firmware and is deliberately NOT a member:
+# it builds for a different target (thumbv8m.main-none-eabihf) with its own
+# linker settings, and `cargo test` here must run without it.
+[workspace]
+resolver = "2"
+members = ["lm-proto", "lm-host", "lm-sim"]
+exclude = ["firmware"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+# Tests run thousands of simulated samples; give the dev profile some
+# optimisation. Incremental compilation stays off (machine-wide rule).
+[profile.dev]
+opt-level = 2
+
+[profile.release]
+debug = false

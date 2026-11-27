@@ -1,0 +1,105 @@
+# Root page: block index, mounting holes, chassis bonding point.
+
+[sheet]
+name = "00_root"
+title = "Head I/O board: block index, mounting holes, chassis bond"
+source = "hardware/enclosure-and-wiring.md 4, 6 (run 32); hardware/head-electronics.md 11.1"
+revision = "A-draft"
+date = "2026-11-26"
+company = "Meteor camera array - head I/O board (schematic only, nothing built)"
+
+[nets]
+power = ["GND", "CHASSIS"]
+# GND: every ground pin is a power input or passive; the supply comes in on a passive connector pin (J101),
+# so the flag here tells KiCad that GND is driven. CHASSIS has only passive pins (holes, lug, bond link).
+power_flags = ["GND", "CHASSIS"]
+
+[[group]]
+id = "about"
+title = "How this project is organised"
+note = """
+Target 95 x 85 mm (interfaces 10.4). Layout start 2026-11-26: every part placed on a 95 x 108 mm board (one side);
+95 x 85 does not hold them on one side. No routing; nothing built or measured. See README and NOTES-layout-start.
+Five sheets: 01 power, 02 camera switches, 03 watchdog/heater/fan, 04 GPS and timing lights, 05 connectors.
+Generated from the pin tables in specs/ by ../tools/schgen; do not edit the .kicad_sch files by hand.
+Net names follow docs/interfaces.md sections 7 and 9.1; see NETS.md for the table against the contract.
+"""
+
+[[group]]
+id = "mech"
+title = "Mounting holes and chassis bonding point"
+note = """
+Four M3 holes on CHASSIS (the tray, which is bonded to the box stud by run 32). H1, the hole next to the power entry,
+is also the earth-bonding point (interfaces.md 10.4): the run-32 ring lug goes under its screw head (layout start
+2026-11-26 removed the separate fifth bonding hole H5 to meet 10.4's "four holes, one is the bonding point"). R001 joins board GND to CHASSIS at one point, next to the power entry (fitted, 0 ohm).
+If ground loops through the camera boards show up on the bench, R001 can be removed and C001 kept as the RF bond.
+Hole positions: see the board file (layout start, 2026-11-26).
+"""
+
+[[part]]
+ref = "H1"
+group = "mech"
+lib_id = "Mechanical:MountingHole_Pad"
+value = "M3 + bond lug"
+footprint = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
+mpn = "-"
+manufacturer = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Mounting hole on CHASSIS and the earth-bonding point: run-32 ring lug under the screw head" }
+pins = "1 1 CHASSIS"
+
+[[part]]
+ref = "H2"
+group = "mech"
+lib_id = "Mechanical:MountingHole_Pad"
+value = "M3"
+footprint = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
+mpn = "-"
+manufacturer = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Mounting hole on CHASSIS" }
+pins = "1 1 CHASSIS"
+
+[[part]]
+ref = "H3"
+group = "mech"
+lib_id = "Mechanical:MountingHole_Pad"
+value = "M3"
+footprint = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
+mpn = "-"
+manufacturer = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Mounting hole on CHASSIS" }
+pins = "1 1 CHASSIS"
+
+[[part]]
+ref = "H4"
+group = "mech"
+lib_id = "Mechanical:MountingHole_Pad"
+value = "M3"
+footprint = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
+mpn = "-"
+manufacturer = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Mounting hole on CHASSIS" }
+pins = "1 1 CHASSIS"
+
+[[part]]
+ref = "R001"
+group = "mech"
+lib_id = "Device:R"
+value = "0R"
+footprint = "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+mpn = "CRCW12060000Z0EA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0 ohm jumper", Verified = "YES", Why = "Single-point bond of board GND to CHASSIS; removable" }
+between = ["GND", "CHASSIS"]
+
+[[part]]
+ref = "C001"
+group = "mech"
+lib_id = "Device:C"
+value = "10nF 100V"
+footprint = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+mpn = "CL31B103KCCNNNC (or any 10 nF 100 V X7R 1206)"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://www.buerklin.com/en/p/samsung/ceramic-capacitors/cl31b103kccnnnc/46D6588"
+fields = { TempRange = "-55 to +125 C (distributor listing)", KeyRating = "10 nF 100 V X7R 1206 (distributor listing; maker page returned an error)", Verified = "UNVERIFIED", Why = "RF bond GND-CHASSIS that stays if R001 is removed" }
+between = ["GND", "CHASSIS"]

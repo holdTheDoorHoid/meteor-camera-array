@@ -1,0 +1,12 @@
+[package]
+name = "lm-proto"
+description = "Wire format between the L1 light meter controller (Pico 2) and the HUB, plus controller logic that can be tested off the board. No standard library needed."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+
+[features]
+default = []

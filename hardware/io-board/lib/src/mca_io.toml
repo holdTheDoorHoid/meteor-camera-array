@@ -1,0 +1,50 @@
+# Custom symbols for the head I/O board (meteor camera array).
+# Source of truth for lib/mca_io.kicad_sym: tools/build.sh regenerates that file from here.
+# Pin table columns: number  name  electrical-type  side-of-body
+# PinoutVerified is set to "NO - drafted from ..., needs human check" automatically. A person who has
+# checked the table against the source document adds  pinout_verified = "YES - <name>, <date>".
+
+[library]
+name = "mca_io"
+
+[[symbol]]
+name = "SparkFun_GPS-18037"
+reference = "U"
+value = "SparkFun GPS-18037"
+footprint = "mca_io:SparkFun_GPS-18037_Sockets"
+datasheet = "https://cdn.sparkfun.com/assets/f/3/f/b/4/SparkFun_u-blox_GNSS_MAX-M10S_Schematic_v10.pdf"
+description = "SparkFun GNSS Receiver Breakout MAX-M10S (Qwiic), plugged into sockets. Pins 1-8 = its 8-way header J5, pins 9-12 = its 4-way PTH Qwiic header J3. 3.3 V only, no regulator on the breakout; antenna on its own SMA."
+mpn = "GPS-18037"
+manufacturer = "SparkFun Electronics (module: u-blox MAX-M10S)"
+pinout_source = "SparkFun schematic SparkFun_u-blox_GNSS_MAX-M10S_Schematic_v10.pdf (Rev V10, 2022-08-16), connectors J5 and J3"
+keywords = "GPS GNSS PPS MAX-M10S breakout"
+pins = """
+2  3V3     power_in      top      # J5 pin 2
+10 3V3     power_in      top      # J3 pin 2 (VCC)
+5  RXI     input         left     # J5 pin 5, module RX (33 ohm on breakout)
+7  INT     input         left     # J5 pin 7, EXTINT
+8  RESET   input         left     # J5 pin 8, active low
+3  SAFE    input         left     # J5 pin 3, SAFEBOOT
+11 SDA     bidirectional left     # J3 pin 3
+12 SCL     input         left     # J3 pin 4
+4  TXO     output        right    # J5 pin 4, module TX
+6  PPS     output        right    # J5 pin 6, TIMEPULSE (33 ohm on breakout)
+1  GND     power_in      bottom   # J5 pin 1
+9  GND     power_in      bottom   # J3 pin 1
+"""
+
+[[symbol]]
+name = "IF-E93"
+reference = "D"
+value = "IF-E93"
+footprint = "mca_io:IFO_IF-E93_ConnectorLess"
+datasheet = "https://static.datasheets.com/doc/28381051-industrial-fiber-optics-if-e93-ds.pdf"
+description = "Industrial Fiber Optics IF-E93 green (522 nm) LED in a connector-less housing for 1000 um core, 2.2 mm jacketed plastic optical fibre. -40 to +60 C."
+mpn = "IF-E93"
+manufacturer = "Industrial Fiber Optics"
+pinout_source = "IF-E93 data sheet (Industrial Fiber Optics), package drawing: pin 1 cathode, pin 2 anode"
+keywords = "LED fibre fiber POF green connector-less"
+pins = """
+2 A passive left
+1 K passive right
+"""

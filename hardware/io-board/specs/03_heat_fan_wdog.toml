@@ -1,0 +1,779 @@
+[sheet]
+name = "03_heat_fan_wdog"
+title = "Watchdog, power-on reset, HUB-off detect, window heater and fan switches"
+source = "docs/interfaces.md 9.1 (overrides head-electronics 8.2: no thermostat fallback); head-electronics 3.5, 8.2; enclosure-and-wiring 6 (runs 18, 19), 8.1"
+revision = "A-draft"
+date = "2026-11-26"
+company = "Meteor camera array - head I/O board (schematic only, nothing built)"
+comments = ["Heater gets power only while HEAT_EN AND WD_OK AND the external cut-out is closed.", "Fan runs while FAN_EN OR NOT WD_OK. WD_OK = a kick (any edge on WDOG_KICK) within the last ~10 s; low at power-up."]
+
+[nets]
+power = ["GND", "V12", "V3P3_T", "HUB_3V3"]
+global = ["WDOG_KICK", "WD_OK", "WD_FAIL", "POR", "POR_N", "HUB_OFF", "HEAT_EN", "HEAT_ON", "FAN_ON", "FAN_EN", "PPS_LED", "TL_ON", "LED_DRV"]
+
+[[group]]
+id = "wdog"
+title = "Watchdog: about 10 s, retriggered by ANY edge on WDOG_KICK, 'not satisfied' at power-up"
+note = """
+Why this circuit: a counted timer gives a repeatable 10 s without a large, leaky timing capacitor, and a latch
+gives a true level output. (A MAX6369-type watchdog chip was considered and rejected: its output is a 100 ms
+pulse, not a 'still being fed' level.)
+- Edge detector: U301 (XOR) compares WDOG_KICK with a copy delayed by R301/C301 (10 us). Every rising OR falling
+  edge gives a ~7 us high pulse KICK_PULSE.
+- Timer: U302 (74HC4060) runs an RC oscillator at 1/(2.2 x 100k x 5.6 nF) = 812 Hz. KICK_PULSE resets it.
+  Its Q14 output rises 8192 counts after the last reset: 8192/812 = 10.1 s nominal.
+- Latch: U304 (D flip-flop). Each kick pulse presets it (Q = WD_OK high). If Q14 rises (10 s with no kick) it
+  clocks in D = 0, so WD_OK goes low and stays low until the next kick. POR clears it at power-up, so WD_OK
+  starts LOW (interfaces.md 9.1) and the first kick sets it.
+Timing tolerance (estimate, not measured): 1 % resistor, 5 % C0G, plus the 74HC4060's oscillator spread at
+3.3 V -> about 8 to 12 s. headctl kicks every 0.5 s, so the margin is about 16:1.
+"""
+
+[[group]]
+id = "inv"
+title = "Inverters: power-on reset, HUB-off detect, watchdog-fail, preset pulse"
+note = """
+U303 is a hex Schmitt-trigger inverter (stock 74HC14 symbol, same pin-out as 74LVC14A).
+- POR: R306/C306 (100 k, 1 uF) hold POR high and POR_N low for about 0.1 s after V3P3_T comes up.
+- HUB_OFF: the HUB's own 3.3 V (header pins 1/17) through R304/R305 (10 k / 100 k). HUB up -> 3.0 V in ->
+  HUB_OFF low. HUB unpowered -> 0 V -> HUB_OFF high -> cameras and timing lights forced ON.
+- WD_FAIL = NOT WD_OK (runs the fan). KICK_PULSE_N presets the latch.
+"""
+
+[[group]]
+id = "andg"
+title = "AND gates: heater permission and timing-light gate"
+note = """
+HEAT_ON = HEAT_EN AND WD_OK (interfaces.md 9.1). LED_DRV = PPS_LED AND TL_ON drives the five LED sinks on 04.
+Stock 74LS08 symbol for the 74LVC08A (same pin-out). Two spare gates, inputs to GND.
+"""
+
+[[group]]
+id = "heat"
+title = "Window heater output: 7 W, 1 A fuse, ~1 s soft start, through the external cut-out (run 18)"
+note = """
+High-side switch, so the heater wires in the nose sit at 0 V when off (a chafed wire touching the metal cannot
+switch the heater on). Q310 is a DPAK P-FET; R313 (220 k gate-source) and R312 (220 k) give -6 V gate drive
+(-4.5 V at a 9 V dip; Rds 11.7 mOhm at -4.5 V). C310 (4.7 uF gate-drain, about 3 uF left at 12 V DC bias) slows
+the output rise: about (12 - 2)/220k - 2/220k = 36 uA / 3 uF = 12 V/s, so 0 to 12 V in about 1 s (head-electronics
+3.5). Turn-off is slower, about 3-4 s. Heat in Q310: 0.6 A^2 x 0.012 = 4 mW on; during the 1 s ramp the average is
+P/6 = 1.2 W (about 1.2 J), and about 4 J during the 3-4 s turn-off; DPAK with copper takes both with tens of K rise.
+J310 pins 1-2 take the normally-closed over-temperature cut-out: with nothing plugged into J310 the heater can never be
+powered.
+"""
+
+[[group]]
+id = "fan"
+title = "Fan output: 0.25 A fuse, on when FAN_EN OR the watchdog is not fed (run 19)"
+note = """
+Same high-side switch as a camera channel (3 ms soft start). D320 catches the fan motor's turn-off kick.
+"""
+
+[[group]]
+id = "tp3"
+title = "Test points"
+note = """
+Every control signal handled on this sheet.
+"""
+
+[[part]]
+ref = "U301"
+group = "wdog"
+lib_id = "74xGxx:74LVC1G86"
+value = "74LVC1G86"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G86DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g86.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "1.65-5.5 V, inputs 5.5 V tolerant", Verified = "YES", Why = "Both-edge detector (XOR with a delayed copy)" }
+pins = """
+1 ~ WDOG_KICK
+2 ~ KICK_DLY
+3 GND GND
+4 ~ KICK_PULSE
+5 VCC V3P3_T
+"""
+
+[[part]]
+ref = "R301"
+group = "wdog"
+lib_id = "Device:R"
+value = "10K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080510K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["WDOG_KICK", "KICK_DLY"]
+
+[[part]]
+ref = "C301"
+group = "wdog"
+lib_id = "Device:C"
+value = "1nF C0G"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21C102JBANNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21C102JBANNN.do"
+fields = { TempRange = "-55 to +125 C (C0G, maker page)", KeyRating = "1 nF 50 V C0G 5 % 0805, in production (maker page)", Verified = "YES", Why = "Edge-detector delay" }
+between = ["KICK_DLY", "GND"]
+
+[[part]]
+ref = "U302"
+group = "wdog"
+lib_id = "74xx:74HC4060"
+value = "74HC4060"
+footprint = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
+mpn = "CD74HC4060M96"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/cd74hc4060.pdf"
+fields = { TempRange = "-55 to +125 C", KeyRating = "2-6 V, RC oscillator", Verified = "YES", Why = "10 s counted timeout" }
+pins = """
+1 Q12 NC
+2 Q13 NC
+3 Q14 WD_TIMEOUT
+4 Q6 NC
+5 Q5 NC
+6 Q7 NC
+7 Q4 NC
+8 VSS GND
+9 ~{Φ0} WD_CX
+10 Φ0 WD_RX
+11 ~{Φ1} WD_RS
+12 CLR KICK_PULSE
+13 Q9 NC
+14 Q8 NC
+15 Q10 NC
+16 VDD V3P3_T
+"""
+
+[[part]]
+ref = "R302"
+group = "wdog"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["WD_RX", "WD_RC"]
+
+[[part]]
+ref = "C302"
+group = "wdog"
+lib_id = "Device:C"
+value = "5.6nF C0G"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21C562JBFNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21C562JBFNNN.do"
+fields = { TempRange = "-55 to +125 C (C0G, maker page)", KeyRating = "5.6 nF 50 V C0G 5 % 0805, 1.25 mm thick, in production (maker page)", Verified = "YES", Why = "Watchdog oscillator Cx" }
+between = ["WD_CX", "WD_RC"]
+
+[[part]]
+ref = "R303"
+group = "wdog"
+lib_id = "Device:R"
+value = "220K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805220KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["WD_RC", "WD_RS"]
+
+[[part]]
+ref = "U304"
+group = "wdog"
+lib_id = "74xGxx:74AUP1G74"
+value = "74LVC1G74"
+footprint = "Package_SO:SSOP-8_2.95x2.8mm_P0.65mm"
+mpn = "SN74LVC1G74DCTR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g74.pdf"
+fields = { TempRange = "-40 to +125 C (DCT package)", KeyRating = "1.65-5.5 V, Ioff", Verified = "YES", Why = "The 'fed' latch. Stock 74AUP1G74 symbol: same pin-out as SN74LVC1G74 DCT (TI pin table: 1 CLK, 2 D, 3 Q-bar, 4 GND, 5 Q, 6 CLR-bar, 7 PRE-bar, 8 VCC)" }
+pins = """
+1 C WD_TIMEOUT
+2 D GND
+3 ~{Q} NC
+4 GND GND
+5 Q WD_OK
+6 ~{CLR} POR_N
+7 ~{PRE} KICK_PULSE_N
+8 VCC V3P3_T
+"""
+
+[[part]]
+ref = "C303"
+group = "wdog"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+new_row = true
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C304"
+group = "wdog"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C305"
+group = "wdog"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "U303"
+group = "inv"
+lib_id = "74xx:74HC14"
+value = "74LVC14A"
+footprint = "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+mpn = "SN74LVC14ADR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc14a.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "1.65-3.6 V, inputs 5.5 V tolerant", Verified = "YES", Why = "Six inverters in one SOIC-14" }
+pins = """
+1 ~ KICK_PULSE
+2 ~ KICK_PULSE_N
+3 ~ WD_OK
+4 ~ WD_FAIL
+5 ~ POR_RC
+6 ~ POR
+9 ~ POR
+8 ~ POR_N
+11 ~ HUB_SENSE
+10 ~ HUB_OFF
+13 ~ GND
+12 ~ NC
+7 GND GND
+14 VCC V3P3_T
+"""
+
+[[part]]
+ref = "C306"
+group = "inv"
+lib_id = "Device:C"
+value = "1uF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B105KOFNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B105KOFNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "1 uF 16 V X7R 0805, in production (maker page); used at 3.3 V, DC-bias not read", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["POR_RC", "GND"]
+
+[[part]]
+ref = "R306"
+group = "inv"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["V3P3_T", "POR_RC"]
+
+[[part]]
+ref = "R304"
+group = "inv"
+lib_id = "Device:R"
+value = "10K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080510K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HUB_3V3", "HUB_SENSE"]
+
+[[part]]
+ref = "R305"
+group = "inv"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HUB_SENSE", "GND"]
+
+[[part]]
+ref = "C307"
+group = "inv"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "U305"
+group = "andg"
+lib_id = "74xx:74LS08"
+value = "74LVC08A"
+footprint = "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+mpn = "SN74LVC08ADR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc08a.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "tpd 4.1 ns at 3.3 V", Verified = "YES", Why = "Gating" }
+pins = """
+1 ~ HEAT_EN
+2 ~ WD_OK
+3 ~ HEAT_ON
+4 ~ PPS_LED
+5 ~ TL_ON
+6 ~ LED_DRV
+9 ~ GND
+10 ~ GND
+8 ~ NC
+12 ~ GND
+13 ~ GND
+11 ~ NC
+7 GND GND
+14 VCC V3P3_T
+"""
+
+[[part]]
+ref = "C308"
+group = "andg"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "F310"
+group = "heat"
+lib_id = "Device:Fuse"
+value = "1 A"
+footprint = "Fuse:Fuseholder_Littelfuse_Nano2_154x"
+mpn = "0154001.DR"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/products/fuse-blocks-fuseholders-and-fuse-accessories/fuse-blocks/154"
+fields = { TempRange = "-55 to +125 C", KeyRating = "1 A fast, 125 V", Verified = "YES", Why = "Heater branch fuse, 8.1", KeyRating_holder = "OMNI-BLOK holder is SMD: 9.73 x 5.03 x 3.81 mm, pads 4.24 x 3.81 with 2.13 gap, -55 to +125 C (Littelfuse 154 sheet 09/16/20)" }
+between = ["V12", "V12_HEAT_F"]
+
+[[part]]
+ref = "Q310"
+group = "heat"
+lib_id = "Transistor_FET:SUD50P04-08"
+value = "SUD50P04-08"
+footprint = "Package_TO_SOT_SMD:TO-252-2"
+mpn = "SUD50P04-08-GE3"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/65594/sud50p04-08.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "-40 V, 11.7 mOhm at -4.5 V", Verified = "YES", Why = "DPAK absorbs the energy of a deliberately slow turn-on and turn-off" }
+pins = """
+1 G HEAT_G
+2 D V12_HEAT_SW
+3 S V12_HEAT_F
+"""
+
+[[part]]
+ref = "R313"
+group = "heat"
+lib_id = "Device:R"
+value = "220K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805220KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HEAT_G", "V12_HEAT_F"]
+
+[[part]]
+ref = "R312"
+group = "heat"
+lib_id = "Device:R"
+value = "220K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805220KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HEAT_DRV", "HEAT_G"]
+
+[[part]]
+ref = "C310"
+group = "heat"
+lib_id = "Device:C"
+value = "4.7uF"
+footprint = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+mpn = "CL31B475KBHNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL31B475KBHNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "4.7 uF 50 V X7R 1206, in production (maker page); a Murata 4.7 uF 50 V 1206 X7R curve reads about -15 % at 12 V (same class, not this part)", Verified = "YES", Why = "Gate-drain capacitor: ~1 s soft start" }
+between = ["HEAT_G", "V12_HEAT_SW"]
+
+[[part]]
+ref = "Q311"
+group = "heat"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BSS138"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "50 V", Verified = "YES", Why = "Level shifter" }
+pins = """
+1 G HEAT_LG
+2 S GND
+3 D HEAT_DRV
+"""
+
+[[part]]
+ref = "R310"
+group = "heat"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HEAT_ON", "HEAT_LG"]
+
+[[part]]
+ref = "R311"
+group = "heat"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HEAT_LG", "GND"]
+
+[[part]]
+ref = "J310"
+group = "heat"
+lib_id = "Connector_Generic:Conn_02x03_Odd_Even"
+value = "Cut-out, heaters, fan"
+footprint = "Connector_Molex:Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal"
+mpn = "43045-0600"
+manufacturer = "Molex"
+datasheet = "https://www.molex.com/en-us/products/part-detail/430450600"
+fields = { TempRange = "not read (series -40 to +105 C per search snippets)", KeyRating = "right-angle 3.00 mm latching dual row; 8.5 A per contact with 43030 crimps for 20-24 AWG (43030 sheet read)", Verified = "UNVERIFIED", Why = "One 6-way latching plug: pins 1-2 the external normally-closed over-temperature cut-out (in series with the heater feed), 3-4 run 18 to the heater rings, 5-6 run 19 to the fan. Replaces three 2-pin plugs (J310, J311, J320) to fit the alley edge (layout start 2026-11-26)", Note = "Molex pages and drawings timed out on 2026-11-26; the 43045 series is right-angle 3.00 mm dual-row; confirm the exact suffix (pegs or metal clips) at ordering" }
+pins = """
+1 Pin_1 V12_HEAT_SW
+2 Pin_2 V12_HEATER
+3 Pin_3 V12_HEATER
+4 Pin_4 GND
+5 Pin_5 V12_FAN
+6 Pin_6 GND
+"""
+
+[[part]]
+ref = "F320"
+group = "fan"
+lib_id = "Device:Fuse"
+value = "0.25 A"
+footprint = "Fuse:Fuseholder_Littelfuse_Nano2_154x"
+mpn = "0154.250DR"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/products/fuse-blocks-fuseholders-and-fuse-accessories/fuse-blocks/154"
+fields = { TempRange = "-55 to +125 C", KeyRating = "0.25 A fast, 125 V", Verified = "YES", Why = "Fan branch fuse, 8.1", KeyRating_holder = "OMNI-BLOK holder is SMD: 9.73 x 5.03 x 3.81 mm, pads 4.24 x 3.81 with 2.13 gap, -55 to +125 C (Littelfuse 154 sheet 09/16/20)" }
+between = ["V12", "V12_FAN_F"]
+
+[[part]]
+ref = "Q320"
+group = "fan"
+lib_id = "Transistor_FET:Si2319CDS"
+value = "Si2319CDS"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "SI2319CDS-T1-GE3"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/66709/si2319cd.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "-40 V, VGS +/-20 V, -4.4 A (Tc 25 C) / -3.1 A (Ta 25 C, 1 in2 FR4), 77 mOhm max at -10 V, Ciss 595 pF; pin 1 G, 2 S, 3 D (doc 66709 rev A)", Verified = "YES", Why = "Same switch as the cameras" }
+pins = """
+1 G FAN_G
+2 S V12_FAN_F
+3 D V12_FAN
+"""
+
+[[part]]
+ref = "R323"
+group = "fan"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["FAN_G", "V12_FAN_F"]
+
+[[part]]
+ref = "R322"
+group = "fan"
+lib_id = "Device:R"
+value = "47K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080547K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["FAN_DRV", "FAN_G"]
+
+[[part]]
+ref = "C320"
+group = "fan"
+lib_id = "Device:C"
+value = "47nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B473KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B473KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "47 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["FAN_G", "V12_FAN"]
+
+[[part]]
+ref = "Q321"
+group = "fan"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BSS138"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "50 V", Verified = "YES", Why = "Level shifter" }
+pins = """
+1 G FAN_LG
+2 S GND
+3 D FAN_DRV
+"""
+
+[[part]]
+ref = "R320"
+group = "fan"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["FAN_ON", "FAN_LG"]
+
+[[part]]
+ref = "R321"
+group = "fan"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["FAN_LG", "GND"]
+
+[[part]]
+ref = "D320"
+group = "fan"
+lib_id = "Diode:MBR0540"
+value = "MBR0540"
+footprint = "Diode_SMD:D_SOD-123"
+mpn = "MBR0540T1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mbr0540t1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "40 V, 0.5 A Schottky", Verified = "YES", Why = "Fan flyback clamp" }
+pins = """
+1 K V12_FAN
+2 A GND
+"""
+
+[[part]]
+ref = "TP301"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "WDOG_KICK"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+new_row = true
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 WDOG_KICK
+"""
+
+[[part]]
+ref = "TP302"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "KICK_PULSE"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 KICK_PULSE
+"""
+
+[[part]]
+ref = "TP303"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "WD_TIMEOUT"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 WD_TIMEOUT
+"""
+
+[[part]]
+ref = "TP304"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "WD_OK"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 WD_OK
+"""
+
+[[part]]
+ref = "TP305"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "HEAT_EN"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 HEAT_EN
+"""
+
+[[part]]
+ref = "TP306"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "HEAT_ON"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 HEAT_ON
+"""
+
+[[part]]
+ref = "TP307"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "FAN_EN"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 FAN_EN
+"""
+
+[[part]]
+ref = "TP308"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "FAN_ON"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 FAN_ON
+"""
+
+[[part]]
+ref = "TP309"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "HUB_OFF"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 HUB_OFF
+"""
+
+[[part]]
+ref = "TP310"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "POR_N"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 POR_N
+"""
+
+[[part]]
+ref = "TP311"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "V12_HEATER"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V12_HEATER
+"""
+
+[[part]]
+ref = "TP312"
+group = "tp3"
+lib_id = "Connector:TestPoint"
+value = "V12_FAN"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V12_FAN
+"""

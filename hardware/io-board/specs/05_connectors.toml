@@ -1,0 +1,1186 @@
+[sheet]
+name = "05_connectors"
+title = "HUB 40-pin header, sensor plugs, light-meter plug, line protection"
+source = "hardware/enclosure-and-wiring.md 6 (runs 20, 24, 25, 26), 7 (pin plan); docs/interfaces.md 9.1, 9.2"
+revision = "A-draft"
+date = "2026-11-26"
+company = "Meteor camera array - head I/O board (schematic only, nothing built)"
+comments = ["40-pin header pin for pin per enclosure-and-wiring section 7; 100 ohm in series with every signal.", "The board does not power the HUB through the header: 5 V pins 2/4 are not connected; pins 1/17 (HUB 3.3 V) are only sensed and feed pull-ups."]
+
+[nets]
+power = ["GND", "V3P3_T", "HUB_3V3", "V12_IO", "V5A"]
+global = ["I2C1_SDA", "I2C1_SCL", "HEAT_EN", "FAN_EN", "WDOG_KICK", "TL_EN", "WDOG_OK", "PPS_HUB", "PPS_L1", "GPS_RXD_H", "GPS_TXD_H", "CAM_PWR_C1", "CAM_PWR_C2", "CAM_PWR_C3", "CAM_PWR_C4", "CAM_PWR_C5"]
+power_flags = ["HUB_3V3"]
+
+[[group]]
+id = "hdr"
+title = "J501: 40-pin header for the ribbon from the HUB (run 20), Raspberry Pi numbering"
+note = """
+Shrouded, keyed 2 x 20 box header so the ribbon cannot go on backwards. Pin plan exactly as
+enclosure-and-wiring section 7 (GPIO -> pin): 14->8, 15->10, 18->12, 2->3, 3->5, 23->16, 24->18, 4->7, 5->29,
+6->31, 17->11, 27->13, 22->15, 25->22, 12->32, 13->33, 16->36, 19->35, 20->38, 21->40. Spares 26 (pin 37) and
+7-11 (pins 26, 24, 21, 19, 23) are left unconnected, as are the ID EEPROM pins 27/28 and both 5 V pins.
+Grounds: 6, 9, 14, 20, 25, 30, 34, 39.
+"""
+
+[[group]]
+id = "ser"
+title = "Series resistors, 100 ohm, on every header signal (board side carries the contract name)"
+note = """
+They limit fault current between the HUB and this board and damp ringing on the 0.15 m ribbon.
+"""
+
+[[group]]
+id = "pulls"
+title = "Resting-state pulls (interfaces.md 9.1) and bus pull-ups"
+note = """
+'On' lines (CAM_PWR_C1..C5, TL_EN): 4.7 k up to the HUB's own 3.3 V - beats the HUB pin's ~50 k pull-down while the
+HUB is powered; when the HUB is unpowered these lines read 0 but HUB_OFF forces the cameras and lights on
+(sheet 03), and no current is pushed into the dead HUB.
+'Off' lines (HEAT_EN, FAN_EN): 4.7 k down. WDOG_KICK and WDOG_OK: 100 k down.
+First sensor bus: 4.7 k to HUB 3.3 V (fit or remove depending on whether the CM5 carrier already has pull-ups on
+GPIO2/3, see README). Second bus (software bus on GPIO23/24, no HUB pull-ups, longer cable): 2.2 k.
+RAIN_OC: 4.7 k to HUB 3.3 V, so it reads high when dry (9.1).
+"""
+
+[[group]]
+id = "rain"
+title = "Rain sensor serial (Hydreon RG-9, 3.3 V TTL, 9600 baud) through HUB-powered buffers"
+note = """
+RG-9 manual rev 1.200: 3.3 V TTL serial, V+ 5-35 V, open-collector OUT (80 V), -40 to +60 C.
+U501 brings the sensor's TX to the HUB and U502 (open-drain) drives the sensor's RX; both run from the HUB's
+3.3 V and have Ioff, so the sensor, which stays powered, cannot back-power an unpowered HUB. R546 keeps the
+sensor's RX idle-high when U502 is off.
+"""
+
+[[group]]
+id = "prot"
+title = "Protection on every line that leaves through a plug: series resistor + clamp diodes to V3P3_T and GND"
+note = """
+D5xx (BAT54S) clamps each line between GND - 0.3 V and V3P3_T + 0.3 V; the series resistor limits the current.
+Clamps go to the always-on V3P3_T (its loads absorb a few mA of injected current; a regulator cannot sink).
+Supply outputs: self-resetting fuses (0.1 A hold) on the sensor 3.3 V and the rain sensor's 12 V, TVS on the lines
+that leave the box.
+"""
+
+[[group]]
+id = "plugs"
+title = "Plugs: inside sensors (run 25), outside sensors (run 26), light meter (run 24)"
+note = """
+J502 -> cloud sensor (MLX90614, 0x5A) and inside air sensor (SHT45, 0x44) on the first bus.
+J503 -> outside sensor connector: outside SHT45 (0x44) on the second bus, RG-9 serial + OUT + 12 V.
+J504 -> light-meter front board: V5A, GND, PPS_L1 and the cable screen, which is joined to GND only here (R558).
+"""
+
+[[group]]
+id = "tp5"
+title = "Test points"
+note = """
+
+"""
+
+[[part]]
+ref = "J501"
+group = "hdr"
+lib_id = "Connector_Generic:Conn_02x20_Odd_Even"
+value = "HUB 40-pin"
+footprint = "Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical"
+mpn = "61204021621"
+manufacturer = "Wurth Elektronik"
+datasheet = "https://www.we-online.com/catalog/datasheet/61204021621.pdf"
+fields = { TempRange = "-40 to +105 C", KeyRating = "2x20 2.54 mm straight box header, 3 A, 250 V AC, body 58.46 x 9.0 x 9.1 mm high, hole d1.1 (WE datasheet rev 002.001)", Verified = "YES", Why = "Takes a standard 40-way IDC ribbon; the shroud key prevents reversal" }
+pins = """
+1 Pin_1 HUB_3V3
+2 Pin_2 NC   # 5V not used
+3 Pin_3 HDR_SDA1
+4 Pin_4 NC   # 5V not used
+5 Pin_5 HDR_SCL1
+6 Pin_6 GND
+7 Pin_7 HDR_RAIN_TX
+8 Pin_8 HDR_GPS_RX
+9 Pin_9 GND
+10 Pin_10 HDR_GPS_TX
+11 Pin_11 HDR_HEAT_EN
+12 Pin_12 HDR_PPS_HUB
+13 Pin_13 HDR_FAN_EN
+14 Pin_14 GND
+15 Pin_15 HDR_WDOG_KICK
+16 Pin_16 HDR_SDA2
+17 Pin_17 HUB_3V3
+18 Pin_18 HDR_SCL2
+19 Pin_19 NC   # GPIO10 spare
+20 Pin_20 GND
+21 Pin_21 NC   # GPIO9 spare
+22 Pin_22 HDR_TL_EN
+23 Pin_23 NC   # GPIO11 spare
+24 Pin_24 NC   # GPIO8 spare
+25 Pin_25 GND
+26 Pin_26 NC   # GPIO7 spare
+27 Pin_27 NC   # ID_SD not used
+28 Pin_28 NC   # ID_SC not used
+29 Pin_29 HDR_RAIN_RX
+30 Pin_30 GND
+31 Pin_31 HDR_RAIN_OC
+32 Pin_32 HDR_CAM_C1
+33 Pin_33 HDR_CAM_C2
+34 Pin_34 GND
+35 Pin_35 HDR_CAM_C4
+36 Pin_36 HDR_CAM_C3
+37 Pin_37 NC   # GPIO26 spare
+38 Pin_38 HDR_CAM_C5
+39 Pin_39 GND
+40 Pin_40 HDR_WDOG_OK
+"""
+
+[[part]]
+ref = "C501"
+group = "hdr"
+lib_id = "Device:C"
+value = "1uF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B105KOFNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B105KOFNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "1 uF 16 V X7R 0805, in production (maker page); used at 3.3 V, DC-bias not read", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["HUB_3V3", "GND"]
+
+[[part]]
+ref = "C502"
+group = "hdr"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["HUB_3V3", "GND"]
+
+[[part]]
+ref = "R501"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_HEAT_EN", "HEAT_EN"]
+
+[[part]]
+ref = "R502"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_FAN_EN", "FAN_EN"]
+
+[[part]]
+ref = "R503"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_WDOG_KICK", "WDOG_KICK"]
+
+[[part]]
+ref = "R504"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_TL_EN", "TL_EN"]
+
+[[part]]
+ref = "R505"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_CAM_C1", "CAM_PWR_C1"]
+
+[[part]]
+ref = "R506"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_CAM_C2", "CAM_PWR_C2"]
+
+[[part]]
+ref = "R507"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_CAM_C3", "CAM_PWR_C3"]
+
+[[part]]
+ref = "R508"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_CAM_C4", "CAM_PWR_C4"]
+
+[[part]]
+ref = "R509"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_CAM_C5", "CAM_PWR_C5"]
+
+[[part]]
+ref = "R510"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["PPS_HUB", "HDR_PPS_HUB"]
+
+[[part]]
+ref = "R511"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_GPS_RX", "GPS_RXD_H"]
+
+[[part]]
+ref = "R512"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["GPS_TXD_H", "HDR_GPS_TX"]
+
+[[part]]
+ref = "R513"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_SDA1", "I2C1_SDA"]
+
+[[part]]
+ref = "R514"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_SCL1", "I2C1_SCL"]
+
+[[part]]
+ref = "R515"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_SDA2", "I2C2_SDA"]
+
+[[part]]
+ref = "R516"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_SCL2", "I2C2_SCL"]
+
+[[part]]
+ref = "R517"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_RAIN_TX", "RAIN_TX"]
+
+[[part]]
+ref = "R518"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["RAIN_RX_H", "HDR_RAIN_RX"]
+
+[[part]]
+ref = "R519"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HDR_RAIN_OC", "RAIN_OC"]
+
+[[part]]
+ref = "R520"
+group = "ser"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["WDOG_OK", "HDR_WDOG_OK"]
+
+[[part]]
+ref = "R531"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_PWR_C1", "HUB_3V3"]
+
+[[part]]
+ref = "R532"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_PWR_C2", "HUB_3V3"]
+
+[[part]]
+ref = "R533"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_PWR_C3", "HUB_3V3"]
+
+[[part]]
+ref = "R534"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_PWR_C4", "HUB_3V3"]
+
+[[part]]
+ref = "R535"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["CAM_PWR_C5", "HUB_3V3"]
+
+[[part]]
+ref = "R536"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["TL_EN", "HUB_3V3"]
+
+[[part]]
+ref = "R537"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["HEAT_EN", "GND"]
+
+[[part]]
+ref = "R538"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["FAN_EN", "GND"]
+
+[[part]]
+ref = "R539"
+group = "pulls"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["WDOG_KICK", "GND"]
+
+[[part]]
+ref = "R540"
+group = "pulls"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["WDOG_OK", "GND"]
+
+[[part]]
+ref = "R541"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["I2C1_SDA", "HUB_3V3"]
+
+[[part]]
+ref = "R542"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["I2C1_SCL", "HUB_3V3"]
+
+[[part]]
+ref = "R543"
+group = "pulls"
+lib_id = "Device:R"
+value = "2K2"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08052K20FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["I2C2_SDA", "HUB_3V3"]
+
+[[part]]
+ref = "R544"
+group = "pulls"
+lib_id = "Device:R"
+value = "2K2"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08052K20FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["I2C2_SCL", "HUB_3V3"]
+
+[[part]]
+ref = "R545"
+group = "pulls"
+lib_id = "Device:R"
+value = "4K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08054K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["RAIN_OC", "HUB_3V3"]
+
+[[part]]
+ref = "U501"
+group = "rain"
+lib_id = "74xGxx:74LVC1G17"
+value = "74LVC1G17"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "inputs 5.5 V tolerant, Ioff", Verified = "YES", Why = "Sensor TX -> HUB RX (GPIO5, pin 29)" }
+pins = """
+1 NC NC
+2 ~ RAIN_RXD_IN
+3 GND GND
+4 ~ RAIN_RX_H
+5 VCC HUB_3V3
+"""
+
+[[part]]
+ref = "U502"
+group = "rain"
+lib_id = "74xGxx:74LVC1G07"
+value = "74LVC1G07"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G07DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "open-drain, output 5.5 V tolerant, Ioff", Verified = "YES", Why = "HUB TX (GPIO4, pin 7) -> sensor RX" }
+pins = """
+1 NC NC
+2 ~ RAIN_TX
+3 GND GND
+4 ~ RAIN_TXD_OD
+5 VCC HUB_3V3
+"""
+
+[[part]]
+ref = "R546"
+group = "rain"
+lib_id = "Device:R"
+value = "10K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW080510K0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["RAIN_TXD_OD", "V3P3_T"]
+
+[[part]]
+ref = "R547"
+group = "rain"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["RAIN_RXD_IN", "GND"]
+
+[[part]]
+ref = "R548"
+group = "rain"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["RAIN_TX", "GND"]
+
+[[part]]
+ref = "C503"
+group = "rain"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["HUB_3V3", "GND"]
+
+[[part]]
+ref = "C504"
+group = "rain"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["HUB_3V3", "GND"]
+
+[[part]]
+ref = "R551"
+group = "prot"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["I2C1_SDA", "SDA1_EXT"]
+
+[[part]]
+ref = "D501"
+group = "prot"
+lib_id = "Diode:BAT54S"
+value = "BAT54S"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAT54SLT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "30 V, 200 mA, 600 mA surge; pin 1 anode, 2 cathode, 3 common (BAT54SLT1/D rev 18, 2021)", Verified = "YES", Why = "Clamp to the rails" }
+pins = """
+1 A GND
+2 K V3P3_T
+3 COM SDA1_EXT
+"""
+
+[[part]]
+ref = "R552"
+group = "prot"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["I2C1_SCL", "SCL1_EXT"]
+
+[[part]]
+ref = "D502"
+group = "prot"
+lib_id = "Diode:BAT54S"
+value = "BAT54S"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAT54SLT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "30 V, 200 mA, 600 mA surge; pin 1 anode, 2 cathode, 3 common (BAT54SLT1/D rev 18, 2021)", Verified = "YES", Why = "Clamp to the rails" }
+pins = """
+1 A GND
+2 K V3P3_T
+3 COM SCL1_EXT
+"""
+
+[[part]]
+ref = "R553"
+group = "prot"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["I2C2_SDA", "SDA2_EXT"]
+
+[[part]]
+ref = "D503"
+group = "prot"
+lib_id = "Diode:BAT54S"
+value = "BAT54S"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAT54SLT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "30 V, 200 mA, 600 mA surge; pin 1 anode, 2 cathode, 3 common (BAT54SLT1/D rev 18, 2021)", Verified = "YES", Why = "Clamp to the rails" }
+pins = """
+1 A GND
+2 K V3P3_T
+3 COM SDA2_EXT
+"""
+
+[[part]]
+ref = "R554"
+group = "prot"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["I2C2_SCL", "SCL2_EXT"]
+
+[[part]]
+ref = "D504"
+group = "prot"
+lib_id = "Diode:BAT54S"
+value = "BAT54S"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAT54SLT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "30 V, 200 mA, 600 mA surge; pin 1 anode, 2 cathode, 3 common (BAT54SLT1/D rev 18, 2021)", Verified = "YES", Why = "Clamp to the rails" }
+pins = """
+1 A GND
+2 K V3P3_T
+3 COM SCL2_EXT
+"""
+
+[[part]]
+ref = "R555"
+group = "prot"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["RAIN_TXD_OD", "RAIN_TXD_EXT"]
+
+[[part]]
+ref = "D505"
+group = "prot"
+lib_id = "Diode:BAT54S"
+value = "BAT54S"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAT54SLT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "30 V, 200 mA, 600 mA surge; pin 1 anode, 2 cathode, 3 common (BAT54SLT1/D rev 18, 2021)", Verified = "YES", Why = "Clamp to the rails" }
+pins = """
+1 A GND
+2 K V3P3_T
+3 COM RAIN_TXD_EXT
+"""
+
+[[part]]
+ref = "R556"
+group = "prot"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["RAIN_RXD_EXT", "RAIN_RXD_IN"]
+
+[[part]]
+ref = "D506"
+group = "prot"
+lib_id = "Diode:BAT54S"
+value = "BAT54S"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAT54SLT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "30 V, 200 mA, 600 mA surge; pin 1 anode, 2 cathode, 3 common (BAT54SLT1/D rev 18, 2021)", Verified = "YES", Why = "Clamp to the rails" }
+pins = """
+1 A GND
+2 K V3P3_T
+3 COM RAIN_RXD_EXT
+"""
+
+[[part]]
+ref = "R557"
+group = "prot"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["RAIN_OC_EXT", "RAIN_OC"]
+
+[[part]]
+ref = "D507"
+group = "prot"
+lib_id = "Diode:BAT54S"
+value = "BAT54S"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAT54SLT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "30 V, 200 mA, 600 mA surge; pin 1 anode, 2 cathode, 3 common (BAT54SLT1/D rev 18, 2021)", Verified = "YES", Why = "Clamp to the rails" }
+pins = """
+1 A GND
+2 K V3P3_T
+3 COM RAIN_OC_EXT
+"""
+
+[[part]]
+ref = "D508"
+group = "prot"
+lib_id = "Diode:BAT54S"
+value = "BAT54S"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAT54SLT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bat54slt1-d.pdf"
+new_row = true
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "30 V, 200 mA, 600 mA surge; pin 1 anode, 2 cathode, 3 common (BAT54SLT1/D rev 18, 2021)", Verified = "YES", Why = "Clamp on the light-meter pulse" }
+pins = """
+1 A GND
+2 K V3P3_T
+3 COM PPS_L1
+"""
+
+[[part]]
+ref = "F501"
+group = "prot"
+lib_id = "Device:Polyfuse"
+value = "0.1A hold"
+footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+mpn = "1812L010DR"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/products/fuses-overcurrent-protection/polyswitch-resettable-pptc-devices/surface-mount-polyswitch-resettable-pptc-devices/1812l"
+new_row = true
+fields = { TempRange = "-40 to +85 C", KeyRating = "0.10 A hold, 0.30 A trip, 30 V", Verified = "YES", Why = "Sensor 3.3 V to the inside plug" }
+between = ["HUB_3V3", "S3V3_IN"]
+
+[[part]]
+ref = "F502"
+group = "prot"
+lib_id = "Device:Polyfuse"
+value = "0.1A hold"
+footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+mpn = "1812L010DR"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/products/fuses-overcurrent-protection/polyswitch-resettable-pptc-devices/surface-mount-polyswitch-resettable-pptc-devices/1812l"
+fields = { TempRange = "-40 to +85 C", KeyRating = "0.10 A hold, 0.30 A trip, 30 V", Verified = "YES", Why = "Sensor 3.3 V to the outside plug" }
+between = ["HUB_3V3", "S3V3_OUT"]
+
+[[part]]
+ref = "D509"
+group = "prot"
+lib_id = "Diode:SMAJ5.0A"
+value = "SMAJ5.0A"
+footprint = "Diode_SMD:D_SMA"
+mpn = "SMAJ5.0A-E3/61"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/88390/smaj50a.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "5 V stand-off, 6.4 V min breakdown, 9.2 V clamp", Verified = "YES", Why = "Surge clamp on the 3.3 V that leaves the box" }
+pins = """
+1 A1 S3V3_OUT
+2 A2 GND
+"""
+
+[[part]]
+ref = "F503"
+group = "prot"
+lib_id = "Device:Polyfuse"
+value = "0.1A hold"
+footprint = "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder"
+mpn = "1812L010DR"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/products/fuses-overcurrent-protection/polyswitch-resettable-pptc-devices/surface-mount-polyswitch-resettable-pptc-devices/1812l"
+fields = { TempRange = "-40 to +85 C", KeyRating = "0.10 A hold, 30 V", Verified = "YES", Why = "Fused 12 V for the rain sensor (RG-9 draws 2-4 mA raining)" }
+between = ["V12_IO", "V12_RAIN"]
+
+[[part]]
+ref = "D510"
+group = "prot"
+lib_id = "Diode:SMAJ15A"
+value = "SMAJ15A"
+footprint = "Diode_SMD:D_SMA"
+mpn = "SMAJ15A-E3/61"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/88390/smaj50a.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "15 V stand-off, 24.4 V clamp", Verified = "YES", Why = "Surge clamp on the 12 V that leaves the box" }
+pins = """
+1 A1 V12_RAIN
+2 A2 GND
+"""
+
+[[part]]
+ref = "J502"
+group = "plugs"
+lib_id = "Connector_Generic:Conn_01x04"
+value = "Inside sensors"
+footprint = "Connector_Molex:Molex_Micro-Fit_3.0_43650-0400_1x04_P3.00mm_Horizontal"
+mpn = "43650-0400"
+manufacturer = "Molex"
+datasheet = "https://www.molex.com/en-us/products/part-detail/436500200"
+fields = { TempRange = "not read (series -40 to +105 C per search snippets)", KeyRating = "right-angle 3.00 mm latching; 8.5 A per contact with 43030 crimps for 20-24 AWG (43030 sheet read)", Verified = "UNVERIFIED", Why = "Run 25, 4 wires latching", Note = "Molex pages and drawings timed out on 2026-11-26; sister parts 43650-0204 / 43045-0807 are right-angle 3.00 mm with metal retention clips, so confirm the exact suffix (pegs or clips) at ordering" }
+pins = """
+1 Pin_1 S3V3_IN
+2 Pin_2 SDA1_EXT
+3 Pin_3 SCL1_EXT
+4 Pin_4 GND
+"""
+
+[[part]]
+ref = "J503"
+group = "plugs"
+lib_id = "Connector_Generic:Conn_02x04_Odd_Even"
+value = "Outside sensors"
+footprint = "Connector_Molex:Molex_Micro-Fit_3.0_43045-0800_2x04_P3.00mm_Horizontal"
+mpn = "43045-0800"
+manufacturer = "Molex"
+datasheet = "https://www.molex.com/en-us/products/part-detail/436500200"
+fields = { TempRange = "not read (series -40 to +105 C per search snippets)", KeyRating = "right-angle 3.00 mm latching; 8.5 A per contact with 43030 crimps for 20-24 AWG (43030 sheet read)", Verified = "UNVERIFIED", Why = "Run 26, eight wires to the outside connector", Note = "Molex pages and drawings timed out on 2026-11-26; sister parts 43650-0204 / 43045-0807 are right-angle 3.00 mm with metal retention clips, so confirm the exact suffix (pegs or clips) at ordering" }
+pins = """
+1 Pin_1 V12_RAIN
+2 Pin_2 GND
+3 Pin_3 S3V3_OUT
+4 Pin_4 SDA2_EXT
+5 Pin_5 SCL2_EXT
+6 Pin_6 RAIN_OC_EXT
+7 Pin_7 RAIN_TXD_EXT    # to the sensor's Serial IN (RG-9 J2 pin 5)
+8 Pin_8 RAIN_RXD_EXT    # from the sensor's Serial OUT (RG-9 J2 pin 4)
+"""
+
+[[part]]
+ref = "J504"
+group = "plugs"
+lib_id = "Connector_Generic:Conn_01x04"
+value = "Light meter"
+footprint = "Connector_Molex:Molex_Micro-Fit_3.0_43650-0400_1x04_P3.00mm_Horizontal"
+mpn = "43650-0400"
+manufacturer = "Molex"
+datasheet = "https://www.molex.com/en-us/products/part-detail/436500200"
+fields = { TempRange = "not read (series -40 to +105 C per search snippets)", KeyRating = "right-angle 3.00 mm latching; 8.5 A per contact with 43030 crimps for 20-24 AWG (43030 sheet read)", Verified = "UNVERIFIED", Why = "Run 24, screened 4-wire", Note = "Molex pages and drawings timed out on 2026-11-26; sister parts 43650-0204 / 43045-0807 are right-angle 3.00 mm with metal retention clips, so confirm the exact suffix (pegs or clips) at ordering" }
+pins = """
+1 Pin_1 V5A
+2 Pin_2 GND
+3 Pin_3 PPS_L1
+4 Pin_4 L1_SCREEN
+"""
+
+[[part]]
+ref = "R558"
+group = "plugs"
+lib_id = "Device:R"
+value = "0R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08050000Z0EA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Screen bonded at this end only; remove to float it if the bench shows hum" }
+between = ["L1_SCREEN", "GND"]
+
+[[part]]
+ref = "TP581"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "HUB_3V3"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+new_row = true
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 HUB_3V3
+"""
+
+[[part]]
+ref = "TP582"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "RAIN_OC"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 RAIN_OC
+"""
+
+[[part]]
+ref = "TP583"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "RAIN_TX"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 RAIN_TX
+"""
+
+[[part]]
+ref = "TP584"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "RAIN_RX_H"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 RAIN_RX_H
+"""
+
+[[part]]
+ref = "TP585"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "I2C1_SDA"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 I2C1_SDA
+"""
+
+[[part]]
+ref = "TP586"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "I2C1_SCL"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 I2C1_SCL
+"""
+
+[[part]]
+ref = "TP587"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "I2C2_SDA"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 I2C2_SDA
+"""
+
+[[part]]
+ref = "TP588"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "I2C2_SCL"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 I2C2_SCL
+"""
+
+[[part]]
+ref = "TP589"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "V12_RAIN"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 V12_RAIN
+"""
+
+[[part]]
+ref = "TP590"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "S3V3_OUT"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 S3V3_OUT
+"""
+
+[[part]]
+ref = "TP591"
+group = "tp5"
+lib_id = "Connector:TestPoint"
+value = "GND"
+footprint = "TestPoint:TestPoint_Keystone_5005-5009_Compact"
+mpn = "Keystone 5006 (black, GND) / 5005 (red)"
+manufacturer = "Keystone"
+datasheet = "https://www.keyelco.com/category.cfm/Test-Points"
+fields = { TempRange = "not found", KeyRating = "THT test point, 1.60 mm hole (distributor listing); Keystone pages unreachable 2026-11-26", Verified = "UNVERIFIED", Why = "Test point, task item 13" }
+pins = """
+1 1 GND
+"""

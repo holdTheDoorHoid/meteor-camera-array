@@ -1,0 +1,7 @@
+Wrote runs/nose-8mm-v4/nose-lid.csv and runs/nose-8mm-v4/nose-lid.svg
+Wrote runs/nose-8mm-v4/nose.md
+Wrote runs/nose-8mm-v4/nose.scad. Check it in OpenSCAD with scripts/check-openscad.sh (see the README).
+
+real	1m19.360s
+user	0m58.330s
+sys	0m0.082s

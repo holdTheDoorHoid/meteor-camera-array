@@ -1,0 +1,17 @@
+[package]
+name = "skyplan"
+version = "0.1.0"
+edition = "2021"
+description = "Geometry for a multi-camera meteor camera unit: camera offsets, sky coverage, sharpness, pointing, windows and the front piece."
+publish = false
+
+[dependencies]
+clap = { version = "4", features = ["derive", "wrap_help"] }
+
+# Tests run the geometry many times; a little optimisation keeps them quick.
+# (Incremental compilation stays off machine-wide; nothing here changes that.)
+[profile.dev]
+opt-level = 1
+
+[profile.test]
+opt-level = 2

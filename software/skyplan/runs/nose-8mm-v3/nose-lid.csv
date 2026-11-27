@@ -1,0 +1,24 @@
+# Lid drilling table. Viewed from OUTSIDE the lid (the side the nose plate sits on). Origin: the lid's lower-left corner as seen from outside. u to the right, v up, millimetres.
+# PLACEHOLDERS: lid size, corner screw positions and keep-out are not measured on the real lid. Check before cutting.
+item,what,u_mm,v_mm,diameter_mm,width_mm,height_mm,corner_radius_mm,note
+CUTOUT,cut-out (rounded rectangle) lower-left corner of its bounding box,43.0,47.3,,143.0,198.9,38.0,through the lid
+CUTOUT-C,cut-out centre,114.5,146.8,,,,,
+B1,M5 bolt clearance hole,114.5,34.3,5.5,,,,bolt from the front; nut and washer inside the lid
+B2,M5 bolt clearance hole,73.5,34.9,5.5,,,,bolt from the front; nut and washer inside the lid
+B3,M5 bolt clearance hole,34.5,52.1,5.5,,,,at a tray pillar
+B4,M5 bolt clearance hole,30.0,118.1,5.5,,,,bolt from inside the lid into a blind M5 thread in the plate (a pod overhangs it)
+B5,M5 bolt clearance hole,30.0,181.5,5.5,,,,bolt from the front; nut and washer inside the lid
+B6,M5 bolt clearance hole,34.5,252.1,5.5,,,,at a tray pillar (moved 1.0 mm from its first position)
+B7,M5 bolt clearance hole,77.0,259.1,5.5,,,,bolt from the front; nut and washer inside the lid
+B8,M5 bolt clearance hole,114.5,259.2,5.5,,,,bolt from the front; nut and washer inside the lid
+B9,M5 bolt clearance hole,152.0,259.1,5.5,,,,bolt from the front; nut and washer inside the lid
+B10,M5 bolt clearance hole,194.5,252.1,5.5,,,,at a tray pillar (moved 1.0 mm from its first position)
+B11,M5 bolt clearance hole,200.0,182.5,5.5,,,,bolt from the front; nut and washer inside the lid
+B12,M5 bolt clearance hole,199.0,118.1,5.5,,,,bolt from inside the lid into a blind M5 thread in the plate (a pod overhangs it)
+B13,M5 bolt clearance hole,194.5,52.1,5.5,,,,at a tray pillar
+B14,M5 bolt clearance hole,155.5,34.9,5.5,,,,bolt from the front; nut and washer inside the lid
+S1,existing lid corner screw (do not drill),220.0,10.0,,,,,PLACEHOLDER position; keep-out radius 12
+S2,existing lid corner screw (do not drill),10.0,10.0,,,,,PLACEHOLDER position; keep-out radius 12
+S3,existing lid corner screw (do not drill),10.0,270.0,,,,,PLACEHOLDER position; keep-out radius 12
+S4,existing lid corner screw (do not drill),220.0,270.0,,,,,PLACEHOLDER position; keep-out radius 12
+PLATE,nose plate outline (reference only) lower-left corner,17.2,21.6,,195.5,250.4,32.3,

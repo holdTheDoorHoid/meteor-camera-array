@@ -1,0 +1,4 @@
+Wrote runs/nose-8mm-v3/nose-lid.csv and runs/nose-8mm-v3/nose-lid.svg
+Wrote runs/nose-8mm-v3/nose.md
+Wrote runs/nose-8mm-v3/nose.scad. Check it in OpenSCAD with scripts/check-openscad.sh (see the README).
+skyplan: 6 check(s) failed (see FAIL above); the file was written so you can look at it, but do not make this part

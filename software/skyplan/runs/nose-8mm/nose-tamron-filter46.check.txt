@@ -1,0 +1,12 @@
+== software/skyplan/runs/nose-8mm/nose-tamron-filter46.scad
+   OpenSCAD took 206 s
+   OpenSCAD: Simple: yes
+   OpenSCAD:    Facets:       8050
+   OpenSCAD:    Volumes:         2
+   File: software/skyplan/runs/nose-8mm/nose-tamron-filter46.stl
+   Triangles: 21884, vertices: 10924
+   Volume: 540.1 cm3
+   Size: 200.0 x 97.1 x 198.6 mm (x from -100.0 to 100.0, y from -31.9 to 65.2, z from -116.8 to 81.8)
+   Separate pieces: 1
+   Edges not shared by exactly two faces: 0
+   Result: ONE CLOSED SOLID

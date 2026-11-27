@@ -1,0 +1,21 @@
+[package]
+name = "lm-host"
+description = "HUB logger for the L1 light meter: reads the controller's stream, puts UTC on every sample, writes JSON Lines; also extracts flicker-free light curves."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lm-host"
+path = "src/main.rs"
+
+[dependencies]
+lm-proto = { path = "../lm-proto" }
+clap = { version = "4.5", features = ["derive", "wrap_help"] }
+serde_json = "1"
+# Serial port access without libudev, so no system packages are needed.
+serialport = { version = "4", default-features = false }
+
+[dev-dependencies]
+lm-sim = { path = "../lm-sim" }

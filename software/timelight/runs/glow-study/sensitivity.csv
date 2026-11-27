@@ -1,0 +1,17 @@
+variant (D=800 on edge),0.1ms_60s_counts,0.1ms_60s_x_pixel_noise,1ms_60s_counts,1ms_60s_x_pixel_noise,effective_pixels
+baseline,0.428,0.143,0.0313,0.010,225448
+pixel noise 1.5,0.214,0.143,0.0157,0.010,225448
+pixel noise 6,0.837,0.140,0.0613,0.010,225448
+global shutter (readout 0),0.437,0.146,0.0300,0.010,225448
+rolling shutter NOT modelled (one row assumed),0.384,0.128,0.0300,0.010,225448
+readout 15 ms,0.428,0.143,0.0320,0.011,225448
+sharp edge (0.02 D),0.410,0.137,0.0293,0.010,240374
+soft edge (0.15 D),0.477,0.159,0.0349,0.012,188736
+no row noise,0.428,0.143,0.0313,0.010,225448
+row noise 1.0,0.428,0.143,0.0313,0.010,225448
+row noise 1.0 and reference 100 rows elsewhere,5.75,1.918,0.490,0.163,225448
+reference 100 rows elsewhere,1.79,0.596,0.149,0.050,225448
+timestamp scatter 1 ms,0.344,0.115,0.0306,0.010,225448
+timestamp scatter 4 ms,not reached,-,0.0313,0.010,225448
+in the top-left corner (centre column 0),0.567,0.189,0.0433,0.014,112724
+strip 32 rows,1.32,0.440,0.0945,0.032,23569

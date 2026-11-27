@@ -1,0 +1,254 @@
+(footprint "IFO_IF-E93_ConnectorLess"
+	(version 20260206)
+	(generator "mca_fpgen")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Industrial Fiber Optics IF-E93 / IF-E9x connector-less plastic-fibre LED housing, fibre axis parallel to the board, nut toward -y. Two square leads 2.54 mm apart, two positioning feet (NPTH 1.9) 5.08 apart, tab hole for an M2.5 screw (NPTH 3.0). Courtyard covers the cinch nut out to the maximum overall length A = 25.27 mm. Industrial Fiber Optics IF-E93 data sheet rev 1/18, Fig. 5 case outline (copy at static.datasheets.com, doc 28381051), read 2026-11-26")
+	(tags "LED fibre optic POF IF-E93 Industrial Fiber Optics")
+	(property "Reference" "REF**"
+		(at 0 9.34 0)
+		(layer "F.SilkS")
+		(uuid "3fa7581c-052f-5459-9ebe-8bf8ad29094c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "IFO_IF-E93_ConnectorLess"
+		(at 0 9.09 0)
+		(layer "F.Fab")
+		(uuid "cbbec9a7-5d94-55d5-9bf1-25697034d653")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://static.datasheets.com/doc/28381051-industrial-fiber-optics-if-e93-ds.pdf"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "a4790f97-784a-5605-bc54-79817f6d6ddd")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "IF-E93 fibre LED housing"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "eee9efe0-b8f7-599e-9046-fe8043ef782d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "LandPatternVerified" "PARTLY - hole positions from the maker's Fig. 5 (rev 1/18); letter-to-feature reading of a low-resolution scan, check against a real part"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "b8ab0a6d-3e9d-5f98-b9e0-e893d606f49d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "FootprintSource" "Industrial Fiber Optics IF-E93 data sheet rev 1/18, Fig. 5 case outline (copy at static.datasheets.com, doc 28381051), read 2026-11-26"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "579926a1-3a78-580c-a284-19ad08ec7a25")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -4.6 -3.6)
+		(end 4.6 8.14)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "a3e2740c-d96e-56f2-bf0b-687a0e36db6f")
+	)
+	(fp_rect
+		(start -4.9 -17.13)
+		(end 4.9 -3.6)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "a49e4bd8-7ee2-5e3c-a2ff-a0430e176be2")
+	)
+	(fp_line
+		(start 0 -19.13)
+		(end 0 -17.13)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "72953c18-237f-54a8-abb6-2a644ec36b93")
+	)
+	(fp_text user "fibre"
+		(at 1.2 -18.13 0)
+		(layer "F.Fab")
+		(uuid "97f6b9c5-c62c-54d2-9ca0-19d7e01b7b50")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_text user "K"
+		(at 1.27 1.6 0)
+		(layer "F.Fab")
+		(uuid "f8b55ffc-ee43-5b8b-9202-ae3bc5ca9eca")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_line
+		(start -4.71 -3.71)
+		(end -3.75 -3.71)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "f015d226-1402-52ae-b2f3-d1380962eaa3")
+	)
+	(fp_line
+		(start -1.33 -3.71)
+		(end 1.33 -3.71)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "45b53d98-22d4-5a15-a886-c8f5155b156b")
+	)
+	(fp_line
+		(start 3.75 -3.71)
+		(end 4.71 -3.71)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "c04ecf69-5071-5304-aada-193a4d05ea8e")
+	)
+	(fp_line
+		(start -4.71 8.25)
+		(end 4.71 8.25)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "44b2c89b-ac67-542a-82d6-f2cee90fe67b")
+	)
+	(fp_line
+		(start -4.71 -3.71)
+		(end -4.71 8.25)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "095ae0f6-b7f4-5a8c-99dd-f9bfe15b4bcc")
+	)
+	(fp_line
+		(start 4.71 -3.71)
+		(end 4.71 8.25)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "ed4f328a-7128-5edf-aa9e-0e31171de507")
+	)
+	(fp_rect
+		(start -5.75 -17.38)
+		(end 5.75 8.39)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "6e76cef0-2a20-5021-bd4a-1ebf18093bab")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 3.77 0)
+		(layer "F.Fab")
+		(uuid "9b4c80b7-6991-5bbe-a4c5-2115313e52a6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 1.27 0)
+		(size 1.8 1.8)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "40f40fa4-fee4-53f0-8163-1fc33b5a61ab")
+	)
+	(pad "2" thru_hole circle
+		(at -1.27 0)
+		(size 1.8 1.8)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "d7a9a67c-f92a-54f9-a9c2-181681c9ac41")
+	)
+	(pad "" np_thru_hole circle
+		(at -2.54 -2.54)
+		(size 1.9 1.9)
+		(drill 1.9)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4d375274-c5b0-5ef3-9737-1843a1aee41e")
+	)
+	(pad "" np_thru_hole circle
+		(at 2.54 -2.54)
+		(size 1.9 1.9)
+		(drill 1.9)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4bb27e53-f654-5774-827a-d3a2e03f4a57")
+	)
+	(pad "" np_thru_hole circle
+		(at 0 5.08)
+		(size 3 3)
+		(drill 3)
+		(layers "*.Cu" "*.Mask")
+		(uuid "d00cc696-f81a-5638-a6c6-28c8b6627fd4")
+	)
+	(embedded_fonts no)
+)

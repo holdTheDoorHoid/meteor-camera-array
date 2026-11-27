@@ -1,0 +1,12 @@
+Wrote runs/chart-16mm-block.svg
+
+## When the Sun is in a camera's view
+
+At latitude 39.95, the Sun rises between azimuth 120 (December) and 58 (June) and sets between 302 (June) and 240 (December).
+
+- C1: 1 Apr to 13 Sep, between 15:04-16:48 solar time, up to 43 deg high
+- C2: the Sun never enters this view
+- C3: 17 Mar to 28 Sep, between 15:48-17:40 solar time, up to 31 deg high
+- C4: 10 May to 5 Aug, between 16:52-17:56 solar time, up to 27 deg high
+
+Solar time: 12:00 is when the Sun is due south. Clock time differs by up to about 20 minutes, plus an hour when daylight-saving time is in force. Simple solar model, good to about a degree. This is daytime, so it matters for sun damage to sensors (no flap on the first unit), not for observing.

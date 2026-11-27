@@ -1,0 +1,939 @@
+[sheet]
+name = "04_timing"
+title = "GPS module, pulse buffer tree, five timing-light current sinks"
+source = "docs/interfaces.md 4, 7; hardware/head-electronics.md 4.1-4.6; enclosure-and-wiring 6 (runs 21, 27-31)"
+revision = "A-draft"
+date = "2026-11-26"
+company = "Meteor camera array - head I/O board (schematic only, nothing built)"
+comments = ["PPS -> one Schmitt buffer -> one buffer per user: PPS_HUB, PPS_L1, PPS_LED. No software in the light path.", "LED_T1..T5: NPN current sinks, 1.4 uA to 1 mA by 25-turn trimmer, LEDs feed 1 mm plastic fibre."]
+
+[nets]
+power = ["GND", "V3P3_T", "HUB_3V3"]
+global = ["PPS_HUB", "PPS_L1", "PPS_LED", "LED_DRV", "GPS_TXD_H", "GPS_RXD_H", "WD_OK", "WDOG_OK", "V_LED", "TL_EN", "TL_ON"]
+
+[[group]]
+id = "gps"
+title = "GPS receiver: SparkFun MAX-M10S breakout (GPS-18037) on sockets, always powered from V3P3_T"
+note = """
+The breakout has no regulator: 3.3 V straight to the module (SparkFun schematic V10). Its antenna stays on its
+own SMA (run 21 to the bulkhead). PPS, TX and RX already have 33 ohm resistors on the breakout.
+Before fitting: CUT its 'PWR' and 'PPS' LED jumpers (stray light). Its I2C pull-up jumper JP5 stays open; SDA/SCL
+are not used. EXTINT is brought to a test point with a pull-down so a later bench test can use it
+(head-electronics 4.1). R401 holds PPS low if the module is unplugged.
+GPS_RXD (to the module) comes from the HUB through U407, powered from V3P3_T; its input has Ioff, so a HUB that is
+off is not back-powered. GPS_TXD goes to the HUB through U406A, powered from the HUB's own 3.3 V, so the GPS,
+which is always on, never pushes current into a HUB that is off.
+"""
+
+[[group]]
+id = "pps"
+title = "Pulse buffer tree (head-electronics 4.2)"
+note = """
+U402 (Schmitt, V3P3_T) cleans the raw pulse once; U403/U404/U405 give each user its own buffer so a fault on one
+branch cannot load the others. U403 runs from the HUB's 3.3 V (no back-powering of an unpowered HUB; its input
+has Ioff). PPS_L1 leaves the board on the light-meter plug: 1 k series resistor (not the 33-100 ohm of
+head-electronics 4.2) because the light meter's controller is powered from the HUB's USB and may be off while
+this pulse runs; 1 k limits that injection to about 3 mA and adds about 0.1 us of edge delay into ~100 pF.
+Delay through two LVC stages: 9.2 ns max (4.6 ns each, TI).
+"""
+
+[[group]]
+id = "led"
+title = "Five timing-light current sinks LED_T1..LED_T5, LEDs coupled to plastic fibre (runs 27-31)"
+note = """
+LED_DRV (3.3 V while the pulse is high and TL_ON) drives five emitter followers. Current = (3.3 V - Vbe)/(2.7 k +
+trimmer): trimmer at 0 -> (3.3 - 0.65)/2.7k = 0.98 mA; at 2 M -> (3.3 - 0.5)/2.0027 M = 1.4 uA. The current does
+not depend on the LED's forward voltage. The 25-turn 2 M trimmer adjusts finely at the low (uA) end where the
+lights will most likely run; near 1 mA it is coarse. LED anodes on V_LED (12 V through 100 ohm + 10 uF) so the
+sink has plenty of voltage. Set each to 50-70 % of full scale at night settings (head-electronics 4.3).
+Delay (estimate): the LED's own 65 pF (IF-E93 datasheet) plus about 5 pF must swing about 2.4 V before light
+appears: t = 70 pF x 2.4 V / I -> 1 mA 0.17 us, 100 uA 1.7 us, 20 uA 8 us, 10 uA 17 us, 1.4 uA 120 us.
+Buffers and gate add under 15 ns. To stay well under 25 us, run each light at 20 uA or more and take the rest of
+the dimming optically (fibre end angle, ND gel). Channel-to-channel spread then depends on how differently the
+five trimmers are set; measure each channel once (head-electronics 4.4 bench step).
+"""
+
+[[group]]
+id = "tp4"
+title = "Test points"
+note = """
+
+"""
+
+[[part]]
+ref = "U401"
+group = "gps"
+lib_id = "mca_io:SparkFun_GPS-18037"
+value = "SparkFun GPS-18037"
+footprint = "mca_io:SparkFun_GPS-18037_Sockets"
+mpn = "GPS-18037"
+manufacturer = "SparkFun Electronics"
+datasheet = "https://cdn.sparkfun.com/assets/f/3/f/b/4/SparkFun_u-blox_GNSS_MAX-M10S_Schematic_v10.pdf"
+fields = { TempRange = "module -40 to +85 C (MAX-M10S); breakout board and coin cell not stated", KeyRating = "3.3 V only, 30 ns RMS pulse", Verified = "YES", Why = "The working GPS choice in interfaces.md 4; 3.3 V pulse. Footprint = two socket strips at the breakout's header positions, to be drawn from SparkFun's board file", Mounting = "on a 1x8 and a 1x4 2.54 mm female socket strip (about 8.5 mm) plus male headers on the breakout and four M3 nylon standoffs: these are not separate schematic parts" }
+pins = """
+1  GND   GND
+2  3V3   V3P3_T
+3  SAFE  NC
+4  TXO   GPS_TXD
+5  RXI   GPS_RXD
+6  PPS   PPS
+7  INT   GPS_EXTINT
+8  RESET NC
+9  GND   GND
+10 3V3   V3P3_T
+11 SDA   NC
+12 SCL   NC
+"""
+
+[[part]]
+ref = "C401"
+group = "gps"
+lib_id = "Device:C"
+value = "10uF 16V"
+footprint = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+mpn = "GRM31CR71C106KAC7L"
+manufacturer = "Murata"
+datasheet = "https://extranet.mandieselturbo.com/electronics/datasheets/muRata/GRMxx%20Series/GRM31CR71C106KA12.pdf"
+fields = { TempRange = "-55 to +125 C (X7R, Murata sheet)", KeyRating = "10 uF 16 V X7R 1206; about -10 % at 5 V (curve of GRM31CR71C106KA12, whose sheet names KAC7 as its replacement; KAC7 sheet itself not read)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C402"
+group = "gps"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "R401"
+group = "gps"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["PPS", "GND"]
+
+[[part]]
+ref = "R402"
+group = "gps"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["GPS_EXTINT", "GND"]
+
+[[part]]
+ref = "R404"
+group = "gps"
+lib_id = "Device:R"
+value = "100K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100KFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Defines the RX buffer input while the HUB pin floats (UART idles low then; harmless)" }
+between = ["GPS_RXD_H", "GND"]
+
+[[part]]
+ref = "U407"
+group = "gps"
+lib_id = "74xGxx:74LVC1G17"
+value = "74LVC1G17"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "tpd 4.6 ns max, Ioff", Verified = "YES", Why = "HUB TX to GPS RX without back-powering the HUB" }
+pins = """
+1 NC NC
+2 ~ GPS_RXD_H
+3 GND GND
+4 ~ GPS_RXD
+5 VCC V3P3_T
+"""
+
+[[part]]
+ref = "C407"
+group = "gps"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "U402"
+group = "pps"
+lib_id = "74xGxx:74LVC1G17"
+value = "74LVC1G17"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "Schmitt: VT+ 1.48-1.92 V, VT- 0.89-1.2 V at 3 V; tpd 4.6 ns", Verified = "YES", Why = "Named in head-electronics 4.2" }
+pins = """
+1 NC NC
+2 ~ PPS
+3 GND GND
+4 ~ PPS_BUF
+5 VCC V3P3_T
+"""
+
+[[part]]
+ref = "U403"
+group = "pps"
+lib_id = "74xGxx:74LVC1G17"
+value = "74LVC1G17"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "tpd 4.6 ns, Ioff", Verified = "YES", Why = "HUB copy, powered by the HUB" }
+pins = """
+1 NC NC
+2 ~ PPS_BUF
+3 GND GND
+4 ~ PPS_HUB
+5 VCC HUB_3V3
+"""
+
+[[part]]
+ref = "U404"
+group = "pps"
+lib_id = "74xGxx:74LVC1G17"
+value = "74LVC1G17"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "tpd 4.6 ns", Verified = "YES", Why = "Light-meter copy" }
+pins = """
+1 NC NC
+2 ~ PPS_BUF
+3 GND GND
+4 ~ PPS_L1_DRV
+5 VCC V3P3_T
+"""
+
+[[part]]
+ref = "R403"
+group = "pps"
+lib_id = "Device:R"
+value = "1K"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08051K00FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Thick-film chip resistor, any maker; Vishay CRCW named as a checked example" }
+between = ["PPS_L1_DRV", "PPS_L1"]
+
+[[part]]
+ref = "U405"
+group = "pps"
+lib_id = "74xGxx:74LVC1G17"
+value = "74LVC1G17"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "tpd 4.6 ns", Verified = "YES", Why = "LED-driver copy (gated with TL_ON on sheet 03 to make LED_DRV)" }
+pins = """
+1 NC NC
+2 ~ PPS_BUF
+3 GND GND
+4 ~ PPS_LED
+5 VCC V3P3_T
+"""
+
+[[part]]
+ref = "U406"
+group = "pps"
+lib_id = "74xGxx:74LVC2G17"
+value = "74LVC2G17"
+footprint = "Package_TO_SOT_SMD:SOT-23-6"
+mpn = "SN74LVC2G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc2g17.pdf"
+fields = { TempRange = "-40 to +125 C", KeyRating = "tpd 5.4 ns, Ioff", Verified = "YES", Why = "Board-to-HUB signals (GPS TX, WDOG_OK) driven only while the HUB has power" }
+pins = """
+1 ~ GPS_TXD
+6 ~ GPS_TXD_H
+3 ~ WD_OK
+4 ~ WDOG_OK
+2 GND GND
+5 VCC HUB_3V3
+"""
+
+[[part]]
+ref = "C403"
+group = "pps"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+new_row = true
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C404"
+group = "pps"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["HUB_3V3", "GND"]
+
+[[part]]
+ref = "C405"
+group = "pps"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C406"
+group = "pps"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["V3P3_T", "GND"]
+
+[[part]]
+ref = "C408"
+group = "pps"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
+mpn = "CL21B104KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+datasheet = "https://product.samsungsem.com/mlcc/CL21B104KBCNNN.do"
+fields = { TempRange = "-55 to +125 C (X7R, maker page)", KeyRating = "100 nF 50 V X7R 0805, in production (maker page 2026-11-26)", Verified = "YES", Why = "Ceramic capacitor; maker part chosen and its maker page read 2026-11-26" }
+between = ["HUB_3V3", "GND"]
+
+[[part]]
+ref = "R410"
+group = "led"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Base stopper: isolates the five bases from each other" }
+between = ["LED_DRV", "LED_B1"]
+
+[[part]]
+ref = "Q410"
+group = "led"
+lib_id = "Transistor_BJT:MMBT3904"
+value = "MMBT3904"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "MMBT3904LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmbt3904lt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "40 V, 200 mA", Verified = "YES", Why = "Current-sink transistor (head-electronics 4.3)" }
+pins = """
+1 B LED_B1
+2 E LED_E1
+3 C LED_T1
+"""
+
+[[part]]
+ref = "R411"
+group = "led"
+lib_id = "Device:R"
+value = "2K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08052K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Sets the 1 mA maximum" }
+between = ["LED_E1", "LED_R1"]
+
+[[part]]
+ref = "RV410"
+group = "led"
+lib_id = "Device:R_Potentiometer_Trim"
+value = "2M 25-turn"
+footprint = "Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical"
+mpn = "3296W-1-205LF"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/3296.pdf"
+fields = { TempRange = "-55 to +125 C", KeyRating = "2 M, 25 turns, 0.5 W", Verified = "YES", Why = "Brightness trim; wiper tied to one end (rheostat)" }
+pins = """
+1 1 LED_R1
+2 2 GND
+3 3 GND
+"""
+
+[[part]]
+ref = "D410"
+group = "led"
+lib_id = "mca_io:IF-E93"
+value = "IF-E93 green"
+footprint = "mca_io:IFO_IF-E93_ConnectorLess"
+mpn = "IF-E93"
+manufacturer = "Industrial Fiber Optics"
+datasheet = "https://static.datasheets.com/doc/28381051-industrial-fiber-optics-if-e93-ds.pdf"
+fields = { TempRange = "-40 to +60 C (operating and storage)", KeyRating = "522 nm, 35 mA max, 65 pF, takes 1000 um core / 2.2 mm jacket POF without a connector", Verified = "YES", Why = "Real, buyable LED already inside a fibre housing with a cinch nut: the fibre is cut square and screwed in. AT the +60 C limit: see README", Height = "about 10.4 mm (C); fibre axis 6.98 mm above the board" }
+pins = """
+2 A V_LED
+1 K LED_T1
+"""
+
+[[part]]
+ref = "TP410"
+group = "led"
+lib_id = "Connector:TestPoint"
+value = "LED_T1"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 LED_T1
+"""
+
+[[part]]
+ref = "R420"
+group = "led"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Base stopper: isolates the five bases from each other" }
+between = ["LED_DRV", "LED_B2"]
+
+[[part]]
+ref = "Q420"
+group = "led"
+lib_id = "Transistor_BJT:MMBT3904"
+value = "MMBT3904"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "MMBT3904LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmbt3904lt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "40 V, 200 mA", Verified = "YES", Why = "Current-sink transistor (head-electronics 4.3)" }
+pins = """
+1 B LED_B2
+2 E LED_E2
+3 C LED_T2
+"""
+
+[[part]]
+ref = "R421"
+group = "led"
+lib_id = "Device:R"
+value = "2K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08052K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Sets the 1 mA maximum" }
+between = ["LED_E2", "LED_R2"]
+
+[[part]]
+ref = "RV420"
+group = "led"
+lib_id = "Device:R_Potentiometer_Trim"
+value = "2M 25-turn"
+footprint = "Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical"
+mpn = "3296W-1-205LF"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/3296.pdf"
+fields = { TempRange = "-55 to +125 C", KeyRating = "2 M, 25 turns, 0.5 W", Verified = "YES", Why = "Brightness trim; wiper tied to one end (rheostat)" }
+pins = """
+1 1 LED_R2
+2 2 GND
+3 3 GND
+"""
+
+[[part]]
+ref = "D420"
+group = "led"
+lib_id = "mca_io:IF-E93"
+value = "IF-E93 green"
+footprint = "mca_io:IFO_IF-E93_ConnectorLess"
+mpn = "IF-E93"
+manufacturer = "Industrial Fiber Optics"
+datasheet = "https://static.datasheets.com/doc/28381051-industrial-fiber-optics-if-e93-ds.pdf"
+fields = { TempRange = "-40 to +60 C (operating and storage)", KeyRating = "522 nm, 35 mA max, 65 pF, takes 1000 um core / 2.2 mm jacket POF without a connector", Verified = "YES", Why = "Real, buyable LED already inside a fibre housing with a cinch nut: the fibre is cut square and screwed in. AT the +60 C limit: see README", Height = "about 10.4 mm (C); fibre axis 6.98 mm above the board" }
+pins = """
+2 A V_LED
+1 K LED_T2
+"""
+
+[[part]]
+ref = "TP420"
+group = "led"
+lib_id = "Connector:TestPoint"
+value = "LED_T2"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 LED_T2
+"""
+
+[[part]]
+ref = "R430"
+group = "led"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Base stopper: isolates the five bases from each other" }
+between = ["LED_DRV", "LED_B3"]
+
+[[part]]
+ref = "Q430"
+group = "led"
+lib_id = "Transistor_BJT:MMBT3904"
+value = "MMBT3904"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "MMBT3904LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmbt3904lt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "40 V, 200 mA", Verified = "YES", Why = "Current-sink transistor (head-electronics 4.3)" }
+pins = """
+1 B LED_B3
+2 E LED_E3
+3 C LED_T3
+"""
+
+[[part]]
+ref = "R431"
+group = "led"
+lib_id = "Device:R"
+value = "2K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08052K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Sets the 1 mA maximum" }
+between = ["LED_E3", "LED_R3"]
+
+[[part]]
+ref = "RV430"
+group = "led"
+lib_id = "Device:R_Potentiometer_Trim"
+value = "2M 25-turn"
+footprint = "Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical"
+mpn = "3296W-1-205LF"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/3296.pdf"
+fields = { TempRange = "-55 to +125 C", KeyRating = "2 M, 25 turns, 0.5 W", Verified = "YES", Why = "Brightness trim; wiper tied to one end (rheostat)" }
+pins = """
+1 1 LED_R3
+2 2 GND
+3 3 GND
+"""
+
+[[part]]
+ref = "D430"
+group = "led"
+lib_id = "mca_io:IF-E93"
+value = "IF-E93 green"
+footprint = "mca_io:IFO_IF-E93_ConnectorLess"
+mpn = "IF-E93"
+manufacturer = "Industrial Fiber Optics"
+datasheet = "https://static.datasheets.com/doc/28381051-industrial-fiber-optics-if-e93-ds.pdf"
+fields = { TempRange = "-40 to +60 C (operating and storage)", KeyRating = "522 nm, 35 mA max, 65 pF, takes 1000 um core / 2.2 mm jacket POF without a connector", Verified = "YES", Why = "Real, buyable LED already inside a fibre housing with a cinch nut: the fibre is cut square and screwed in. AT the +60 C limit: see README", Height = "about 10.4 mm (C); fibre axis 6.98 mm above the board" }
+pins = """
+2 A V_LED
+1 K LED_T3
+"""
+
+[[part]]
+ref = "TP430"
+group = "led"
+lib_id = "Connector:TestPoint"
+value = "LED_T3"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 LED_T3
+"""
+
+[[part]]
+ref = "R440"
+group = "led"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Base stopper: isolates the five bases from each other" }
+between = ["LED_DRV", "LED_B4"]
+
+[[part]]
+ref = "Q440"
+group = "led"
+lib_id = "Transistor_BJT:MMBT3904"
+value = "MMBT3904"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "MMBT3904LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmbt3904lt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "40 V, 200 mA", Verified = "YES", Why = "Current-sink transistor (head-electronics 4.3)" }
+pins = """
+1 B LED_B4
+2 E LED_E4
+3 C LED_T4
+"""
+
+[[part]]
+ref = "R441"
+group = "led"
+lib_id = "Device:R"
+value = "2K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08052K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Sets the 1 mA maximum" }
+between = ["LED_E4", "LED_R4"]
+
+[[part]]
+ref = "RV440"
+group = "led"
+lib_id = "Device:R_Potentiometer_Trim"
+value = "2M 25-turn"
+footprint = "Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical"
+mpn = "3296W-1-205LF"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/3296.pdf"
+fields = { TempRange = "-55 to +125 C", KeyRating = "2 M, 25 turns, 0.5 W", Verified = "YES", Why = "Brightness trim; wiper tied to one end (rheostat)" }
+pins = """
+1 1 LED_R4
+2 2 GND
+3 3 GND
+"""
+
+[[part]]
+ref = "D440"
+group = "led"
+lib_id = "mca_io:IF-E93"
+value = "IF-E93 green"
+footprint = "mca_io:IFO_IF-E93_ConnectorLess"
+mpn = "IF-E93"
+manufacturer = "Industrial Fiber Optics"
+datasheet = "https://static.datasheets.com/doc/28381051-industrial-fiber-optics-if-e93-ds.pdf"
+fields = { TempRange = "-40 to +60 C (operating and storage)", KeyRating = "522 nm, 35 mA max, 65 pF, takes 1000 um core / 2.2 mm jacket POF without a connector", Verified = "YES", Why = "Real, buyable LED already inside a fibre housing with a cinch nut: the fibre is cut square and screwed in. AT the +60 C limit: see README", Height = "about 10.4 mm (C); fibre axis 6.98 mm above the board" }
+pins = """
+2 A V_LED
+1 K LED_T4
+"""
+
+[[part]]
+ref = "TP440"
+group = "led"
+lib_id = "Connector:TestPoint"
+value = "LED_T4"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 LED_T4
+"""
+
+[[part]]
+ref = "R450"
+group = "led"
+lib_id = "Device:R"
+value = "100R"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW0805100RFKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+new_row = true
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Base stopper: isolates the five bases from each other" }
+between = ["LED_DRV", "LED_B5"]
+
+[[part]]
+ref = "Q450"
+group = "led"
+lib_id = "Transistor_BJT:MMBT3904"
+value = "MMBT3904"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "MMBT3904LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmbt3904lt1-d.pdf"
+fields = { TempRange = "Tj -55 to +150 C", KeyRating = "40 V, 200 mA", Verified = "YES", Why = "Current-sink transistor (head-electronics 4.3)" }
+pins = """
+1 B LED_B5
+2 E LED_E5
+3 C LED_T5
+"""
+
+[[part]]
+ref = "R451"
+group = "led"
+lib_id = "Device:R"
+value = "2K7"
+footprint = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+mpn = "CRCW08052K70FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+fields = { TempRange = "-55 to +155 C", KeyRating = "0.125 W at 70 C, 1 %", Verified = "YES", Why = "Sets the 1 mA maximum" }
+between = ["LED_E5", "LED_R5"]
+
+[[part]]
+ref = "RV450"
+group = "led"
+lib_id = "Device:R_Potentiometer_Trim"
+value = "2M 25-turn"
+footprint = "Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical"
+mpn = "3296W-1-205LF"
+manufacturer = "Bourns"
+datasheet = "https://www.bourns.com/docs/Product-Datasheets/3296.pdf"
+fields = { TempRange = "-55 to +125 C", KeyRating = "2 M, 25 turns, 0.5 W", Verified = "YES", Why = "Brightness trim; wiper tied to one end (rheostat)" }
+pins = """
+1 1 LED_R5
+2 2 GND
+3 3 GND
+"""
+
+[[part]]
+ref = "D450"
+group = "led"
+lib_id = "mca_io:IF-E93"
+value = "IF-E93 green"
+footprint = "mca_io:IFO_IF-E93_ConnectorLess"
+mpn = "IF-E93"
+manufacturer = "Industrial Fiber Optics"
+datasheet = "https://static.datasheets.com/doc/28381051-industrial-fiber-optics-if-e93-ds.pdf"
+fields = { TempRange = "-40 to +60 C (operating and storage)", KeyRating = "522 nm, 35 mA max, 65 pF, takes 1000 um core / 2.2 mm jacket POF without a connector", Verified = "YES", Why = "Real, buyable LED already inside a fibre housing with a cinch nut: the fibre is cut square and screwed in. AT the +60 C limit: see README", Height = "about 10.4 mm (C); fibre axis 6.98 mm above the board" }
+pins = """
+2 A V_LED
+1 K LED_T5
+"""
+
+[[part]]
+ref = "TP450"
+group = "led"
+lib_id = "Connector:TestPoint"
+value = "LED_T5"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 LED_T5
+"""
+
+[[part]]
+ref = "TP481"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "PPS"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+new_row = true
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 PPS
+"""
+
+[[part]]
+ref = "TP482"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "PPS_BUF"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 PPS_BUF
+"""
+
+[[part]]
+ref = "TP483"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "PPS_HUB"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 PPS_HUB
+"""
+
+[[part]]
+ref = "TP484"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "PPS_L1"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 PPS_L1
+"""
+
+[[part]]
+ref = "TP485"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "PPS_LED"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 PPS_LED
+"""
+
+[[part]]
+ref = "TP486"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "LED_DRV"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 LED_DRV
+"""
+
+[[part]]
+ref = "TP487"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "TL_EN"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 TL_EN
+"""
+
+[[part]]
+ref = "TP488"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "TL_ON"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 TL_ON
+"""
+
+[[part]]
+ref = "TP489"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "GPS_EXTINT"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 GPS_EXTINT
+"""
+
+[[part]]
+ref = "TP490"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "GPS_TXD"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 GPS_TXD
+"""
+
+[[part]]
+ref = "TP491"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "GPS_RXD"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 GPS_RXD
+"""
+
+[[part]]
+ref = "TP492"
+group = "tp4"
+lib_id = "Connector:TestPoint"
+value = "WDOG_OK"
+footprint = "TestPoint:TestPoint_Pad_D1.5mm"
+mpn = "bare pad, no part"
+manufacturer = "-"
+datasheet = "-"
+fields = { TempRange = "-", KeyRating = "-", Verified = "n/a", Why = "Test point, task item 13" }
+pins = """
+1 1 WDOG_OK
+"""
