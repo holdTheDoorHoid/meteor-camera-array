@@ -4,7 +4,7 @@ description = "Firmware for the L1 light meter controller: Raspberry Pi Pico 2 (
 version = "0.1.0"
 edition = "2021"
 publish = false
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 
 [[bin]]
 name = "lm-firmware"

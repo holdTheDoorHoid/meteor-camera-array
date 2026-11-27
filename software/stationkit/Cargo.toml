@@ -2,6 +2,7 @@
 name = "stationkit"
 version = "0.1.0"
 edition = "2021"
+license = "GPL-3.0-or-later"
 description = "Prepare the day-one set-up of a five-camera meteor station (RMS settings, masks, time service, checklists) from one site file."
 publish = false
 

@@ -29,6 +29,7 @@ been built or bench-tested.
 | 14 | Parts cost for the first unit, raised | **About $2,500–3,000 accepted, for the first unit only**, after decision 13 (8 mm lenses, larger windows) pushed the total up. Replaces the $2,000–2,500 of decision 12. Found prices span $2,500–4,000, so staying inside this means taking the cheaper option where one exists (for example camera-filter glass for windows) and it does not yet include the machined nose, heater, fan, bracket, indoor computer or the larger power converter. Product cost targets and the dome's target (decision 4) remain open. |
 | 15 | Cold range for the first unit | **Design the first unit for −20 °C to +50 °C, with parts rated for it and no heated compartment.** The helper computer becomes the Raspberry Pi Compute Module 5 (rated −20 to +85 °C) on a carrier board, in place of the Raspberry Pi 5 (0 to 70 °C). The "warm bay", its 15 W heater and the cold-start lock-out are dropped from the first unit. This narrows design choice G for the first unit only; −30 °C and the heated compartment are left for the product version. Layout: `hardware/enclosure-and-wiring.md`. |
 | 16 | I/O board size, build and plugs | **Accepted: about 95 × 97 mm, small parts on the back, four copper layers; the five camera power outputs share one 10-way plug, and the heater, fan and over-temperature cut-out share one 6-way plug.** Replaces the 95 × 85 mm target and the sixteen separate plugs. Cable runs 10–14, 18 and 19 change at the board end only. |
+| 17 | Licences | **Software GPL-3.0-or-later; hardware designs CERN-OHL-S-2.0 (strongly reciprocal); documents and data CC BY 4.0.** Decided 2026-11-27 when the project went public on GitHub. The folder-by-folder map is in `LICENSE.md`. The research had suggested a lawyer's check; none has been done. |
 | 12 | Parts cost for the first four-camera unit | **About $2,000–2,500 accepted, for the first unit only**, with all four extra sensors kept. Decided after the priced shopping list. This is not a product cost target; that, and the dome's target (decision 4), are revisited once the first unit has been tested. |
 
 ## Four-camera unit specification, draft 0.1 (2026-11-26)
@@ -478,11 +479,11 @@ Proposed defaults are marked; none has been agreed.
   plates (wide window, balcony strip, detail window). Those figures were worked
   out for the older camera board and must be redone for 4K.
 - **Housing material and how it is made** at small volume.
-- **Hardware licence.** The report suggests CERN-OHL for hardware, GPL-3.0 for
-  software to match GMN, CC BY for documents and data; worth a lawyer's check.
-- **Whether "assembled product" also means publishing full open design files.**
-  The project is described as open science; the two are compatible but this has
-  not been stated outright.
+- ~~**Hardware licence.**~~ Settled by decision 17 (2026-11-27). A lawyer's
+  check has not been done.
+- ~~**Whether "assembled product" also means publishing full open design files.**~~
+  Yes in practice: the repository went public on 2026-11-27 with all design
+  files.
 - **Who the first customers are** and how units reach under-covered regions
   (GMN's own list: Brazil, Mexico, Southern Africa, the Mediterranean, western
   Scotland).

@@ -2,6 +2,7 @@
 name = "skyplan"
 version = "0.1.0"
 edition = "2021"
+license = "GPL-3.0-or-later"
 description = "Geometry for a multi-camera meteor camera unit: camera offsets, sky coverage, sharpness, pointing, windows and the front piece."
 publish = false
 

@@ -2,6 +2,7 @@
 name = "timelight"
 version = "0.1.0"
 edition = "2021"
+license = "GPL-3.0-or-later"
 description = "Measure how far a camera's recorded frame timestamps are from true exposure time, using a GPS-driven LED in the picture."
 publish = false
 

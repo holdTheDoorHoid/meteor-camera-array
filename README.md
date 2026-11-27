@@ -37,6 +37,6 @@ Python and need KiCad 10.
 
 ## Licence
 
-No licence has been chosen yet, so for now the usual copyright rules apply
-and the files may not be reused. A licence is an open decision in
-`DECISIONS.md`.
+Software under GPL-3.0-or-later, hardware designs under CERN-OHL-S-2.0,
+documents and data under CC BY 4.0. Which applies to which folder, and the
+material from others, is set out in [`LICENSE.md`](LICENSE.md).

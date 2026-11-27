@@ -2,6 +2,7 @@
 name = "headctl"
 version = "0.1.0"
 edition = "2021"
+license = "GPL-3.0-or-later"
 description = "Control program for the helper computer (HUB) in the meteor camera head: watchdog, sensors, window heaters, fan, camera power, records."
 publish = false
 
